@@ -12,6 +12,13 @@
 | T004 | エンジニア | Codex | 動作確認での不具合修正（ガラス透過 / 枠レイアウト / Explode / QA 用 API）と R00 反映 | T002, T003 | merged（90160fb） |
 | T004b | エンジニア | Codex | R00 の反映 | — | cancelled（T004 で反映済み） |
 | T005 | エンジニア | Codex | 実 GPU で残った P0（フォント / ガラス / Explode フィット / 文字欠け）＋ デザイン仕様 v1 の適用 ＋ README | T001, T004 | dispatched |
-| T006 | デザイン | Sonnet | 仕様適用後の添削 R01 | T005 | todo |
-| T007 | エンジニア | Codex | R01 の添削反映 | T006 | todo |
-| T008 | 統括 | Cursor Agent | 検証（build / GIF 書き出し / 目視）と `main` への統合 | T007 | todo |
+| T006 | エンジニア | Codex | 描画品質の仕上げ（ガラス透明度 / 暗所のガラス / Explode フレーミング / レリーフ / QA スクリプト） | T005 | todo |
+| T007 | デザイン | Sonnet | 仕様適用後の添削 R01（ACCEPTANCE.md 基準。T006 と並行） | T005 | todo |
+| T008 | エンジニア | Codex | R01 の添削反映 | T006, T007 | todo |
+| T009 | 統括 | Cursor Agent | 最終検証（build / GIF / 目視）と `main` への統合・push | T008 | todo |
+
+## 統括 QA の記録
+
+| 日時 | 対象 | 結果 |
+|---|---|---|
+| 12/10 04:10 | T005-A（実 GPU） | `ready` は解消。GIF は 640×800・45 フレーム・3000ms・無限ループ・継ぎ目の差 1.64（フレーム間平均 1.14）で合格。ガラスは 2D で乳白色、暗所で黒、Explode は枠の約 50% → T006 へ。 |
