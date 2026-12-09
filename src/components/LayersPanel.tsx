@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEditor } from "../store/editor";
 import { ColorField, SelectField } from "./fields";
 import { addImage } from "./files";
@@ -15,10 +15,19 @@ const symbols: Record<LayerKind, string> = {
 export function LayersPanel() {
   const p = useEditor((s) => s.project),
     selected = useEditor((s) => s.selectedId),
+    hovered = useEditor((s) => s.hoveredId),
+    source = useEditor((s) => s.hoverSource),
     storage = useEditor((s) => s.storageMessage);
   const [rename, setRename] = useState<string | null>(null),
     [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hovered && source === "viewport")
+      list.current
+        ?.querySelector(`[data-layer-id="${CSS.escape(hovered)}"]`)
+        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [hovered, source]);
   return (
     <aside className="layers-panel panel">
       <div className="panel-heading">
@@ -60,11 +69,14 @@ export function LayersPanel() {
           削除 ⌫
         </button>
       </div>
-      <div className="layer-list">
+      <div className="layer-list" ref={list}>
         {[...p.layers].reverse().map((l, row) => (
           <div
             key={l.id}
-            className={`layer-row ${selected === l.id ? "selected" : ""} ${!l.visible ? "muted" : ""}`}
+            data-layer-id={l.id}
+            onMouseEnter={() => useEditor.getState().hover(l.id, "panel")}
+            onMouseLeave={() => useEditor.getState().hover(null, "panel")}
+            className={`layer-row ${hovered === l.id ? "hovered" : ""} ${selected === l.id ? "selected" : ""} ${!l.visible ? "muted" : ""}`}
             draggable={!l.locked}
             onDragStart={(e) => {
               e.dataTransfer.setData("application/strata-layer", l.id);

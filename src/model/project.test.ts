@@ -36,3 +36,21 @@ it("rejects remote image URLs, broken aspect ratios, and an absent background", 
   p.layers.shift();
   expect(() => parseProject(serializeProject(p))).toThrow();
 });
+it("accepts older v1 glass settings and validates the new per-slice tint data", () => {
+  const p = templates[2].create();
+  const type = p.layers.find((l) => l.kind === "type3d");
+  if (type?.kind !== "type3d") throw new Error();
+  delete type.tintedSlices;
+  delete type.tintColor;
+  delete type.slicePattern;
+  delete type.sliceWave;
+  delete type.maxWidth;
+  delete type.material.tintColor;
+  delete type.material.autoThickness;
+  expect(parseProject(serializeProject(p))).toEqual(p);
+  type.tintedSlices = [-1];
+  expect(() => parseProject(serializeProject(p))).toThrow();
+  type.tintedSlices = [2, 6];
+  type.tintColor = "#4cc9d8";
+  expect(parseProject(serializeProject(p))).toEqual(p);
+});

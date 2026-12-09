@@ -828,3 +828,251 @@ progress {
     width: 185px;
   }
 }
+
+/* R00 #18–21: finder safe area and one-row controls. */
+.viewport {
+  background: #17181a;
+}
+.view-control {
+  bottom: 20px;
+  width: min(520px, calc(100% - 160px));
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(20, 20, 22, 0.82);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.depth-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+}
+.depth-control input {
+  width: 200px;
+  min-width: 40px;
+  flex: 1;
+}
+.depth-control output {
+  width: 48px;
+  flex-shrink: 0;
+  font: 12px var(--font-mono);
+  text-align: right;
+}
+.view-control .segmented {
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  padding-left: 8px;
+  gap: 0;
+}
+.view-control .segmented button {
+  width: 76px;
+  height: 32px;
+  flex: none;
+  position: relative;
+  transition:
+    color 180ms ease-out,
+    background 180ms ease-out;
+}
+.view-control .segmented button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: #ff4a1c;
+  transform: scaleX(0);
+  transition: transform 180ms ease-out;
+}
+.view-control .segmented button.active {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: transparent;
+}
+.view-control .segmented button.active::after {
+  transform: scaleX(1);
+}
+.viewport-meta {
+  top: auto;
+  right: auto;
+  left: 20px;
+  bottom: 20px;
+  max-width: 150px;
+  font: 11px var(--font-mono);
+  color: rgba(255, 255, 255, 0.6);
+}
+.finder {
+  box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.38);
+  transition:
+    left 240ms ease-out,
+    top 240ms ease-out,
+    width 240ms ease-out,
+    height 240ms ease-out;
+  outline: 1px solid rgba(255, 255, 255, 0.14);
+}
+.view-2d .finder {
+  box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.18);
+}
+.finder-label,
+.finder-dimensions {
+  position: absolute;
+  top: -24px;
+  font: 11px var(--font-mono);
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
+}
+.finder-dimensions {
+  right: 0;
+}
+.finder-corner {
+  width: 14px;
+  height: 14px;
+  color: rgba(255, 255, 255, 0.8);
+  border-width: 1.5px;
+}
+.top-right {
+  top: -1px;
+  right: -1px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+}
+.bottom-left {
+  bottom: -1px;
+  left: -1px;
+  border-bottom: 1.5px solid;
+  border-left: 1.5px solid;
+}
+.layer-annotation {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.8);
+  font: 10px var(--font-mono);
+  pointer-events: none;
+  animation: annotation-in 120ms ease-out;
+}
+.layer-annotation i {
+  display: block;
+  width: 24px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.layer-annotation span,
+.hover-tag {
+  background: rgba(0, 0, 0, 0.7);
+  padding: 3px 6px;
+}
+.hover-tag {
+  position: fixed;
+  z-index: 20;
+  pointer-events: none;
+  font: 10px var(--font-mono);
+  color: white;
+}
+.layer-row.hovered {
+  background: rgba(255, 255, 255, 0.05);
+}
+.depth-feedback {
+  position: absolute;
+  right: 0;
+  top: 12px;
+  opacity: 0;
+  font: 24px var(--font-mono);
+  transition: opacity 600ms;
+}
+.depth-feedback.visible {
+  opacity: 0.9;
+  transition-duration: 100ms;
+}
+.object-brackets {
+  position: relative;
+  pointer-events: none;
+}
+.object-brackets i {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  color: #ff4a1c;
+  border-width: 2px;
+}
+.timeline.loop-pulse .scrubber {
+  animation: loop-pulse 150ms ease-out;
+}
+@keyframes loop-pulse {
+  from {
+    filter: brightness(1.8);
+  }
+  to {
+    filter: brightness(1);
+  }
+}
+@keyframes annotation-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@container (max-width: 770px) {
+  .depth-control > span {
+    display: none;
+  }
+}
+.viewport {
+  container-type: inline-size;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finder,
+  .view-control .segmented button,
+  .view-control .segmented button::after,
+  .depth-feedback {
+    transition: none;
+  }
+  .layer-annotation,
+  .timeline.loop-pulse .scrubber {
+    animation: none;
+  }
+}
+.pause-label {
+  font: 10px var(--font-mono);
+}
+.view-control .segmented {
+  position: relative;
+}
+.view-control .segmented button::after {
+  display: none;
+}
+.view-control .segmented::after {
+  content: "";
+  position: absolute;
+  width: 76px;
+  height: 2px;
+  left: 8px;
+  bottom: 0;
+  background: #ff4a1c;
+  transition: transform 180ms ease-out;
+  pointer-events: none;
+}
+.view-control .segmented[data-view="explode"]::after {
+  transform: translateX(76px);
+}
+.view-control .segmented[data-view="orbit"]::after {
+  transform: translateX(152px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-control .segmented::after {
+    transition: none;
+  }
+}
+@container (max-width: 770px) {
+  .viewport-meta {
+    bottom: 84px;
+  }
+}

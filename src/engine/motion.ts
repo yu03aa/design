@@ -63,14 +63,11 @@ export function evaluateLayer(layer: Layer, phase: number): EvaluatedLayer {
 export function evaluateCamera(project: Project, phase: number) {
   const a = wrapPhase(phase) * TAU,
     s = Math.sin(a),
-    c = Math.cos(a),
     amount = project.camera.amount / 100;
   const position: Vec3 = [0, 0, 0];
   const target: Vec3 = [0, 0, 0];
   switch (project.camera.motion) {
     case "orbitSwing":
-      position[0] = s * amount * 5;
-      position[1] = (c - 1) * amount;
       break;
     case "dollyBreathe":
       position[2] = s * amount * 5;
@@ -81,5 +78,13 @@ export function evaluateCamera(project: Project, phase: number) {
       target[0] = -s * amount * 0.4;
       break;
   }
-  return { position, target, depthFactor: 1 + s * project.view.breathe };
+  return {
+    position,
+    target,
+    depthFactor: 1 + s * project.view.breathe,
+    yaw:
+      project.camera.motion === "orbitSwing"
+        ? (((s * project.camera.amount) / 3) * Math.PI) / 180
+        : 0,
+  };
 }

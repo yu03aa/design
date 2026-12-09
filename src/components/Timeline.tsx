@@ -6,14 +6,16 @@ export function Timeline() {
     playing = useClock((s) => s.playing),
     loop = useEditor((s) => s.project.loop);
   return (
-    <footer className="timeline">
+    <footer
+      className={`timeline ${playing && phase < 0.05 ? "loop-pulse" : ""}`}
+    >
       <button
         className={`play-button ${playing ? "active" : ""}`}
         aria-label={playing ? "停止" : "再生"}
-        title="再生 / 停止 Space"
+        title={playing ? "Pause (Space)" : "Play (Space)"}
         onClick={() => useClock.getState().toggle()}
       >
-        {playing ? "Ⅱ" : "▶"}
+        {playing ? <span className="pause-label">Pause</span> : "▶"}
       </button>
       <div className="timecode">
         <strong>{(phase * loop.duration).toFixed(2)}s</strong>

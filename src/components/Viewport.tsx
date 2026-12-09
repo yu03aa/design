@@ -3,7 +3,6 @@ import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { Scene } from "../scene/Scene";
 import { getFinderRect } from "../scene/finder";
 import { useEditor } from "../store/editor";
-import { RangeField } from "./fields";
 import { addImage } from "./files";
 class SceneBoundary extends Component<
   { children: ReactNode },
@@ -29,24 +28,61 @@ class SceneBoundary extends Component<
 }
 export function ViewControl() {
   const view = useEditor((s) => s.project.view);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const draggingDepth = useRef(false);
+  const feedback = () => {
+    clearTimeout(timer.current);
+    useEditor.setState({ depthPreview: true });
+    if (!draggingDepth.current)
+      timer.current = setTimeout(
+        () => useEditor.setState({ depthPreview: false }),
+        600,
+      );
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <div className="view-control">
-      <RangeField
-        label="Depth"
-        value={view.depth}
-        max={150}
-        unit=" px"
-        onChange={(n) =>
-          useEditor.getState().edit((p) => {
-            p.view.depth = n;
-          })
-        }
-      />
-      <div className="segmented">
+      <label className="depth-control">
+        <span>Depth</span>
+        <input
+          aria-label="Depth"
+          type="range"
+          min={0}
+          max={200}
+          step={1}
+          value={view.depth}
+          onPointerDown={() => {
+            draggingDepth.current = true;
+            feedback();
+            useEditor.getState().begin();
+          }}
+          onPointerUp={() => {
+            draggingDepth.current = false;
+            feedback();
+            useEditor.getState().commit();
+          }}
+          onPointerCancel={() => {
+            draggingDepth.current = false;
+            feedback();
+            useEditor.getState().commit();
+          }}
+          onFocus={() => useEditor.getState().begin()}
+          onBlur={() => useEditor.getState().commit()}
+          onChange={(e) => {
+            useEditor.getState().edit((p) => {
+              p.view.depth = e.target.valueAsNumber;
+            });
+            feedback();
+          }}
+        />
+        <output>{view.depth} px</output>
+      </label>
+      <div className="segmented" data-view={view.mode}>
         {(["2d", "explode", "orbit"] as const).map((mode, i) => (
           <button
             key={mode}
             className={view.mode === mode ? "active" : ""}
+            title={`${mode} (${i + 1})`}
             onClick={() =>
               useEditor.getState().edit((p) => {
                 p.view.mode = mode;
@@ -57,8 +93,7 @@ export function ViewControl() {
               ? "2D View"
               : mode === "explode"
                 ? "Explode"
-                : "Orbit"}{" "}
-            <kbd>{i + 1}</kbd>
+                : "Orbit"}
           </button>
         ))}
       </div>
@@ -73,7 +108,14 @@ export function Viewport() {
   const canvas = useEditor((s) => s.project.canvas),
     mode = useEditor((s) => s.transformMode),
     snap = useEditor((s) => s.snap),
-    view = useEditor((s) => s.project.view.mode);
+    view = useEditor((s) => s.project.view.mode),
+    depth = useEditor((s) => s.project.view.depth),
+    depthPreview = useEditor((s) => s.depthPreview),
+    hovered = useEditor((s) =>
+      s.project.layers.find((l) => l.id === s.hoveredId),
+    ),
+    hoverPoint = useEditor((s) => s.hoverPoint),
+    hoverSource = useEditor((s) => s.hoverSource);
   const finder = getFinderRect(
     size.width,
     size.height,
@@ -89,7 +131,15 @@ export function Viewport() {
   }, []);
   return (
     <main
-      className={`viewport ${drop ? "dropping" : ""}`}
+      className={`viewport view-${view} ${drop ? "dropping" : ""}`}
+      style={{
+        cursor:
+          hovered && hoverSource === "viewport"
+            ? hovered.locked
+              ? "not-allowed"
+              : "pointer"
+            : "default",
+      }}
       ref={ref}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes("Files")) {
@@ -127,12 +177,7 @@ export function Viewport() {
           <Scene />
         </Canvas>
       </SceneBoundary>
-      <div className="viewport-meta">
-        <span>WORKSPACE / {view.toUpperCase()}</span>
-        <span>
-          {canvas.width} × {canvas.height} px
-        </span>
-      </div>
+      <div className="viewport-meta">WORKSPACE / {view.toUpperCase()}</div>
       <div
         aria-hidden
         className="finder"
@@ -144,8 +189,16 @@ export function Viewport() {
         }}
       >
         <span className="finder-label">EXPORT FRAME / {canvas.aspect}</span>
+        <span className="finder-dimensions">
+          {canvas.width} × {canvas.height} px
+        </span>
+        <span className={`depth-feedback ${depthPreview ? "visible" : ""}`}>
+          {depth} px
+        </span>
         <i className="finder-corner top-left" />
         <i className="finder-corner bottom-right" />
+        <i className="finder-corner top-right" />
+        <i className="finder-corner bottom-left" />
       </div>
       <div className="transform-tools">
         {(["translate", "rotate", "scale"] as const).map((m, i) => (
@@ -167,12 +220,15 @@ export function Viewport() {
         </button>
       </div>
       <ViewControl />
-      <div className="viewport-hint">
-        {view === "orbit"
-          ? "ドラッグで回転 · 右ドラッグで移動 · スクロールでズーム"
-          : "クリックで選択 · W / E / R で変形"}{" "}
-        · 画像をドロップして追加
-      </div>
+      {hovered && hoverSource === "viewport" && (
+        <span
+          className="hover-tag"
+          style={{ left: hoverPoint[0] + 12, top: hoverPoint[1] + 12 }}
+        >
+          {hovered.name}
+          {hovered.locked ? " · LOCKED" : ""}
+        </span>
+      )}
       {drop && <div className="drop-indicator">Drop image to add layer</div>}
       {error && (
         <button className="toast" onClick={() => setError("")}>

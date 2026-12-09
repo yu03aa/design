@@ -1,3 +1,4 @@
+import { autoplayTemplate } from "../engine/transitions";
 import { templates } from "../templates";
 import { useEditor } from "../store/editor";
 import { useClock } from "../engine/clock";
@@ -14,6 +15,7 @@ export function TemplatePicker({ onClose }: { onClose: () => void }) {
             onClick={() => {
               useEditor.getState().load(t.create());
               useClock.getState().scrub(0);
+              if (autoplayTemplate()) useClock.getState().play();
               onClose();
             }}
           >

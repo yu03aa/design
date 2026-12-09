@@ -1,3 +1,4 @@
+import { autoplayTemplate } from "../engine/transitions";
 import { useEffect, useState } from "react";
 import { useEditor, startAutosave } from "../store/editor";
 import { useClock } from "../engine/clock";
@@ -27,6 +28,9 @@ export function AppShell() {
     null,
   );
   useEffect(startAutosave, []);
+  useEffect(() => {
+    if (autoplayTemplate()) useClock.getState().play();
+  }, []);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;

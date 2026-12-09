@@ -11,5 +11,10 @@ export interface SceneRuntime {
   errors: Map<string, string>;
   dragging: boolean;
   update: (phase: number, delta?: number) => void;
+  updateTransmission: (
+    camera: THREE.PerspectiveCamera,
+    width: number,
+    height: number,
+  ) => void;
 }
 export const sceneBridge: { current: SceneRuntime | null } = { current: null };

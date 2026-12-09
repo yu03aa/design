@@ -97,6 +97,11 @@ class Capture {
     }
     if (this.runtime.errors.size)
       throw new Error([...this.runtime.errors.values()].join(" / "));
+    await yieldUI();
+    await yieldUI();
+    // R00 #25: UI transitions never become part of an exported loop.
+    this.runtime.update(this.oldPhase, 10);
+    this.runtime.scene.environmentIntensity = 1;
   }
   render(phase: number): Uint8Array<ArrayBuffer> {
     const { gl, scene, camera } = this.runtime;
@@ -111,6 +116,7 @@ class Capture {
       h = this.height * this.factor,
       pixels = this.pixels;
     try {
+      this.runtime.updateTransmission(cropped, w, h);
       gl.setRenderTarget(this.target);
       gl.setViewport(0, 0, w, h);
       gl.setScissorTest(false);

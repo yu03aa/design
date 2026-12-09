@@ -16,6 +16,16 @@ export type TransformMode = "translate" | "rotate" | "scale";
 interface EditorState {
   project: Project;
   selectedId: string | null;
+  hoveredId: string | null;
+  hoverSource: "viewport" | "panel";
+  hoverPoint: [number, number];
+  depthPreview: boolean;
+  loadRevision: number;
+  hover: (
+    id: string | null,
+    source?: "viewport" | "panel",
+    point?: [number, number],
+  ) => void;
   past: Project[];
   future: Project[];
   transaction: Project | null;
@@ -51,6 +61,14 @@ function normalize(p: Project) {
 export const useEditor = create<EditorState>((set, get) => ({
   project: explodePoster(),
   selectedId: null,
+  hoveredId: null,
+  hoverSource: "viewport",
+  hoverPoint: [0, 0],
+  depthPreview: false,
+  loadRevision: 0,
+  hover: (hoveredId, hoverSource = "viewport", hoverPoint = [0, 0]) => {
+    if (!get().exporting) set({ hoveredId, hoverSource, hoverPoint });
+  },
   past: [],
   future: [],
   transaction: null,
@@ -178,9 +196,14 @@ export const useEditor = create<EditorState>((set, get) => ({
       p.layers.splice(Math.max(1, Math.min(p.layers.length, index)), 0, l);
     }),
   load: (project) => {
+    if (get().exporting) return;
     get().commit();
     get().edit((p) => Object.assign(p, cloneProject(project)));
-    set({ selectedId: null });
+    set({
+      selectedId: null,
+      hoveredId: null,
+      loadRevision: get().loadRevision + 1,
+    });
   },
   setMode: (transformMode) => set({ transformMode }),
   toggleSnap: () => set((s) => ({ snap: !s.snap })),

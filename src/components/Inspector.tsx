@@ -237,6 +237,31 @@ export function Inspector() {
                   100,
                   0.5,
                 )}
+                {l.shape === "stripes" && (
+                  <>
+                    {number(
+                      "Stripe width",
+                      l.stripeWidth ?? 12,
+                      (n) => patch({ stripeWidth: n }),
+                      1,
+                      200,
+                    )}
+                    {number(
+                      "Stripe pitch",
+                      l.stripePitch ?? 24,
+                      (n) => patch({ stripePitch: n }),
+                      2,
+                      500,
+                    )}
+                    {number(
+                      "Stripe angle",
+                      l.stripeAngle ?? 45,
+                      (n) => patch({ stripeAngle: n }),
+                      -180,
+                      180,
+                    )}
+                  </>
+                )}
                 {number(
                   "Sides",
                   l.sides,
@@ -418,6 +443,28 @@ export function Inspector() {
                   -100,
                   100,
                 )}
+                <ColorField
+                  label="Slice tint"
+                  value={l.tintColor ?? "#4cc9d8"}
+                  onChange={(tintColor) => patch({ tintColor })}
+                />
+                <label className="stack-field">
+                  Tinted slices (0-based)
+                  <input
+                    value={(l.tintedSlices ?? []).join(",")}
+                    onChange={(e) =>
+                      patch({
+                        tintedSlices: e.target.value
+                          .split(",")
+                          .map(Number)
+                          .filter(
+                            (n) =>
+                              Number.isInteger(n) && n >= 0 && n < l.slices,
+                          ),
+                      })
+                    }
+                  />
+                </label>
                 <p className="subtle">Helvetiker Bold / bundled locally</p>
               </Section>
             )}
@@ -442,6 +489,30 @@ export function Inspector() {
                     })
                   }
                 />
+                <ColorField
+                  label="Tint"
+                  value={l.material.tintColor ?? "#dff1ff"}
+                  onChange={(tintColor) =>
+                    update((v) => {
+                      if ("material" in v) v.material.tintColor = tintColor;
+                    })
+                  }
+                />
+                {l.material.preset === "glass" && (
+                  <label className="field">
+                    <span>Auto thickness</span>
+                    <input
+                      type="checkbox"
+                      checked={l.material.autoThickness ?? false}
+                      onChange={(e) =>
+                        update((v) => {
+                          if ("material" in v)
+                            v.material.autoThickness = e.target.checked;
+                        })
+                      }
+                    />
+                  </label>
+                )}
                 {(
                   [
                     "roughness",
@@ -458,13 +529,17 @@ export function Inspector() {
                     l.material[key],
                     (n) =>
                       update((v) => {
-                        if ("material" in v) v.material[key] = n;
+                        if ("material" in v) {
+                          v.material[key] = n;
+                          if (key === "thickness")
+                            v.material.autoThickness = false;
+                        }
                       }),
                     key === "ior" ? 1 : 0,
                     key === "ior"
                       ? 2.5
                       : key === "dispersion"
-                        ? 2
+                        ? 1
                         : key === "thickness" || key === "emissiveIntensity"
                           ? 10
                           : 1,

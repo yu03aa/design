@@ -68,6 +68,8 @@ export const materialSchema = z.object({
   thickness: finite.min(0).max(10),
   dispersion: finite.min(0).max(2),
   emissiveIntensity: finite.min(0).max(10),
+  tintColor: color.optional(),
+  autoThickness: z.boolean().optional(),
 });
 const base = z.object({
   id: z.string().min(1).max(100),
@@ -119,11 +121,17 @@ export const layerSchema = z.discriminatedUnion("kind", [
       "polygon",
       "star",
       "stripes",
+      "vignette",
     ]),
     fill: color,
     stroke: color,
     strokeWidth: finite.min(0).max(100),
     sides: z.number().int().min(3).max(32),
+    stripeWidth: finite.min(1).max(200).optional(),
+    stripePitch: finite.min(2).max(500).optional(),
+    stripeAngle: finite.min(-180).max(180).optional(),
+    label: z.string().max(100).optional(),
+    labelColor: color.optional(),
   }),
   base.extend({
     kind: z.literal("marks"),
@@ -133,6 +141,10 @@ export const layerSchema = z.discriminatedUnion("kind", [
     spacing: finite.min(4).max(1000),
     lineWidth: finite.min(0.1).max(20),
     label: z.string().max(1000),
+    majorColor: color.optional(),
+    cornerArm: finite.min(1).max(200).optional(),
+    registrationSize: finite.min(1).max(100).optional(),
+    ringRadii: z.array(finite.min(1).max(2000)).max(8).optional(),
   }),
   base.extend({
     kind: z.literal("image"),
@@ -171,6 +183,11 @@ export const layerSchema = z.discriminatedUnion("kind", [
     slices: z.number().int().min(1).max(24),
     sliceGap: finite.min(0).max(100),
     sliceOffset: finite.min(-100).max(100),
+    tintedSlices: z.array(z.number().int().min(0).max(23)).max(24).optional(),
+    tintColor: color.optional(),
+    slicePattern: z.enum(["alternating", "staggered"]).optional(),
+    sliceWave: z.boolean().optional(),
+    maxWidth: dimension.optional(),
     material: materialSchema,
   }),
 ]);
@@ -230,13 +247,16 @@ export function materialPreset(
   return {
     preset,
     color: preset === "clay" ? "#c9b7a3" : "#ffffff",
-    roughness: preset === "glass" ? 0.08 : preset === "chrome" ? 0.12 : 0.75,
+    roughness: preset === "glass" ? 0.03 : preset === "chrome" ? 0.12 : 0.75,
     metalness: preset === "chrome" ? 1 : 0,
     transmission: preset === "glass" ? 1 : 0,
     ior: 1.5,
     thickness: 0.8,
-    dispersion: 0.12,
+    dispersion: 0.25,
     emissiveIntensity: preset === "emissive" ? 2 : 0,
+    ...(preset === "glass"
+      ? { tintColor: "#dff1ff", autoThickness: true }
+      : {}),
   };
 }
 export function makeLayer(kind: LayerKind): Layer {
@@ -332,10 +352,12 @@ export function makeLayer(kind: LayerKind): Layer {
         text: "STRATA",
         fontSize: 140,
         extrusion: 35,
-        bevel: 1,
+        bevel: 3,
         slices: 1,
         sliceGap: 4,
         sliceOffset: 5,
+        tintedSlices: [],
+        tintColor: "#4cc9d8",
         material: materialPreset("glass"),
       };
   }

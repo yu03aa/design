@@ -93,19 +93,28 @@ export function drawLayerTexture(
         else ctx.lineTo(x, y);
       }
       ctx.closePath();
+    } else if (layer.shape === "vignette") {
+      const g = ctx.createRadialGradient(
+        w / 2,
+        h / 2,
+        0,
+        w / 2,
+        h / 2,
+        Math.hypot(w, h) / 2,
+      );
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(1, layer.fill);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
     } else if (layer.shape === "stripes") {
       ctx.save();
       ctx.rect(0, 0, w, h);
       ctx.clip();
-      for (let x = -h; x < w + h; x += 24) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x + 12, 0);
-        ctx.lineTo(x + h + 12, h);
-        ctx.lineTo(x + h, h);
-        ctx.closePath();
-        ctx.fill();
-      }
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(((layer.stripeAngle ?? 45) * Math.PI) / 180);
+      const radius = Math.hypot(w, h);
+      for (let x = -radius; x < radius; x += layer.stripePitch ?? 24)
+        ctx.fillRect(x, -radius, layer.stripeWidth ?? 12, radius * 2);
       ctx.restore();
     } else
       ctx.rect(
@@ -120,6 +129,13 @@ export function drawLayerTexture(
       ctx.strokeStyle = layer.fill;
       ctx.lineWidth = 2;
       ctx.stroke();
+    }
+    if (layer.label) {
+      ctx.fillStyle = layer.labelColor ?? "#ffffff";
+      ctx.font = "700 18px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(layer.label, w / 2, h / 2);
     }
   }
   if (layer.kind === "marks") {
@@ -138,21 +154,41 @@ export function drawLayerTexture(
     };
     switch (layer.mark) {
       case "grid":
-        for (let x = 1; x < w; x += layer.spacing) line(x, 0, x, h);
-        for (let y = 1; y < h; y += layer.spacing) line(0, y, w, y);
+        for (let x = 1, i = 0; x < w; x += layer.spacing, i++) {
+          ctx.lineWidth = i % 5 ? layer.lineWidth : layer.lineWidth * 2;
+          ctx.strokeStyle =
+            i % 5 ? layer.color : (layer.majorColor ?? layer.color);
+          line(x, 0, x, h);
+        }
+        for (let y = 1, i = 0; y < h; y += layer.spacing, i++) {
+          ctx.lineWidth = i % 5 ? layer.lineWidth : layer.lineWidth * 2;
+          ctx.strokeStyle =
+            i % 5 ? layer.color : (layer.majorColor ?? layer.color);
+          line(0, y, w, y);
+        }
         break;
       case "crosshair":
-        cross(w / 2, h / 2, Math.min(w, h) / 2);
-        ctx.beginPath();
-        ctx.arc(w / 2, h / 2, Math.min(w, h) * 0.28, 0, Math.PI * 2);
-        ctx.stroke();
+        if (!layer.ringRadii) {
+          cross(w / 2, h / 2, Math.min(w, h) / 2);
+          if (layer.spacing <= 10)
+            for (let i = 0; i < Math.max(w, h); i += layer.spacing) {
+              if (i < w) line(i, h / 2 - 4, i, h / 2 + 4);
+              if (i < h) line(w / 2 - 4, i, w / 2 + 4, i);
+            }
+        }
+        if (w > 20)
+          for (const r of layer.ringRadii ?? [Math.min(w, h) * 0.28]) {
+            ctx.beginPath();
+            ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         break;
       case "registration":
         for (const x of [20, w - 20])
           for (const y of [20, h - 20]) {
-            cross(x, y);
+            cross(x, y, (layer.registrationSize ?? 28) / 2);
             ctx.beginPath();
-            ctx.arc(x, y, 8, 0, Math.PI * 2);
+            ctx.arc(x, y, layer.registrationSize ? 11 : 8, 0, Math.PI * 2);
             ctx.stroke();
           }
         cross(w / 2, h / 2);
@@ -179,7 +215,7 @@ export function drawLayerTexture(
         break;
       }
       case "cornerFrame": {
-        const n = Math.min(w, h) * 0.12;
+        const n = layer.cornerArm ?? Math.min(w, h) * 0.12;
         for (const x of [1, w - 1])
           for (const y of [1, h - 1]) {
             line(x, y, x === 1 ? n : w - n, y);
@@ -205,4 +241,23 @@ export function blending(mode: Layer["blend"]) {
     : mode === "multiply"
       ? THREE.MultiplyBlending
       : THREE.NormalBlending;
+}
+
+export function planeShadowTexture(
+  source: THREE.CanvasTexture,
+): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  const image = source.image as HTMLCanvasElement;
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const ctx = canvas.getContext("2d")!;
+  ctx.filter = "blur(36px)";
+  ctx.drawImage(image, 0, 0);
+  ctx.filter = "none";
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
