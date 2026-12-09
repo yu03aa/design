@@ -6,9 +6,15 @@
 
 | 部署 | 担当 | ブランチ | worktree | 所有範囲（編集してよい場所） |
 |---|---|---|---|---|
-| 統括 (PM) | Cursor Agent | `main` | `/Users/yu24/orca/design` | `AGENTS.md`, `brief/` |
+| 統括 (PM) | Cursor Agent | `main` | `/Users/yu24/orca/design` | `AGENTS.md`, `brief/`, `orchestration/` |
 | デザイン部署 | Claude Sonnet | `dept/design` | `.worktrees/design` | `design/` のみ |
-| エンジニア部署 | Codex | `dept/engineering` | `.worktrees/engineering` | `design/`・`brief/`・`AGENTS.md` 以外のすべて（`src/`, `public/`, `index.html`, `package.json`, 設定ファイル, `engineering/`） |
+| エンジニア部署 | Codex | `dept/engineering` | `.worktrees/engineering` | `design/`・`brief/`・`AGENTS.md`・`orchestration/` 以外のすべて（`src/`, `public/`, `index.html`, `package.json`, 設定ファイル, `engineering/`） |
+
+## オーケストレーション（全工程に適用）
+
+- すべての作業は `orchestration/tickets/` のチケットとして統括が起票し、`orchestration/bin/dispatch.sh` などで部署に振り分ける。チケットのない作業はしない。
+- 状態は `orchestration/BOARD.md` で管理する。コミットは `orchestration/bin/commit.sh`（所有範囲チェック付き）、マージは `orchestration/bin/sync.sh` を使う。
+- 詳細は `orchestration/README.md` を参照する。
 
 ## ルール
 
