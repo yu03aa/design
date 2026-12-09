@@ -1,0 +1,5 @@
+import { createRoot } from "react-dom/client";
+import { AppShell } from "./components/AppShell";
+import "./styles/tokens.css";
+import "./styles/app.css";
+createRoot(document.getElementById("root")!).render(<AppShell />);
