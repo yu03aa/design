@@ -1,0 +1,526 @@
+/* ==========================================================================
+   STRATA design tokens v1  -  generated together with tokens.json (same source).
+   Two layers:
+     1. PRIMITIVE  raw values            --color-neutral-100, --space-4, --font-size-xs
+     2. SEMANTIC   meaning, via var()    --color-surface-panel, --size-control-md
+   Naming: --{category}-{concept}-{variant}
+   UI code must use SEMANTIC tokens only. Primitives exist to define semantics.
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* ============================ PRIMITIVE ============================ */
+  /* color */
+  --color-neutral-0: #000000;
+  --color-neutral-50: #060606;
+  --color-neutral-100: #0A0A0A;
+  --color-neutral-150: #0F0F0F;
+  --color-neutral-200: #141414;
+  --color-neutral-250: #181818;
+  --color-neutral-300: #1F1F1F;
+  --color-neutral-350: #262626;
+  --color-neutral-400: #2E2E2E;
+  --color-neutral-500: #4A4A4A;
+  --color-neutral-600: #666666;
+  --color-neutral-700: #808080;
+  --color-neutral-800: #A8A8A8;
+  --color-neutral-900: #CFCFCF;
+  --color-neutral-950: #EDEDED;
+  --color-neutral-1000: #FFFFFF;
+  --color-white-a04: rgba(255, 255, 255, 0.04);
+  --color-white-a05: rgba(255, 255, 255, 0.05);
+  --color-white-a06: rgba(255, 255, 255, 0.06);
+  --color-white-a08: rgba(255, 255, 255, 0.08);
+  --color-white-a10: rgba(255, 255, 255, 0.1);
+  --color-white-a12: rgba(255, 255, 255, 0.12);
+  --color-white-a16: rgba(255, 255, 255, 0.16);
+  --color-white-a20: rgba(255, 255, 255, 0.2);
+  --color-white-a24: rgba(255, 255, 255, 0.24);
+  --color-white-a32: rgba(255, 255, 255, 0.32);
+  --color-white-a40: rgba(255, 255, 255, 0.4);
+  --color-white-a56: rgba(255, 255, 255, 0.56);
+  --color-white-a72: rgba(255, 255, 255, 0.72);
+  --color-white-a90: rgba(255, 255, 255, 0.9);
+  --color-black-a24: rgba(0, 0, 0, 0.24);
+  --color-black-a40: rgba(0, 0, 0, 0.4);
+  --color-black-a48: rgba(0, 0, 0, 0.48);
+  --color-black-a55: rgba(0, 0, 0, 0.55);
+  --color-black-a60: rgba(0, 0, 0, 0.6);
+  --color-black-a72: rgba(0, 0, 0, 0.72);
+  --color-orange-400: #FF6236;
+  --color-orange-500: #FF4A1C;  /* Signal orange. The single UI accent. */
+  --color-orange-600: #E03D12;
+  --color-orange-700: #A82E0B;
+  --color-orange-a12: rgba(255, 74, 28, 0.12);
+  --color-orange-a20: rgba(255, 74, 28, 0.2);
+  --color-orange-a32: rgba(255, 74, 28, 0.32);
+  --color-orange-a56: rgba(255, 74, 28, 0.56);
+  --color-red-500: #F2486B;
+  --color-red-a12: rgba(242, 72, 107, 0.12);
+  --color-green-500: #52CF8A;
+  --color-green-a12: rgba(82, 207, 138, 0.12);
+  --color-amber-500: #F2B84B;
+  --color-amber-a12: rgba(242, 184, 75, 0.12);
+  --color-blue-500: #4C9AFF;
+  --color-blue-a12: rgba(76, 154, 255, 0.12);
+
+  /* font */
+  --font-family-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;  /* UI sans. Latin = Inter (bundled), Japanese = system fallback. */
+  --font-family-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, "Hiragino Sans", "Noto Sans JP", "Yu Gothic", monospace;  /* Numerals, dimensions, labels, shortcuts. JetBrains Mono (bundled). */
+  --font-size-2xs: 10px;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 20px;
+  --font-size-2xl: 28px;
+  --font-size-3xl: 40px;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-line-height-2xs: 16px;
+  --font-line-height-xs: 16px;
+  --font-line-height-sm: 16px;
+  --font-line-height-md: 20px;
+  --font-line-height-lg: 24px;
+  --font-line-height-xl: 28px;
+  --font-line-height-2xl: 36px;
+  --font-line-height-3xl: 48px;
+  --font-letter-spacing-tight: -0.01em;
+  --font-letter-spacing-normal: 0em;
+  --font-letter-spacing-wide: 0.04em;
+  --font-letter-spacing-caps: 0.08em;
+  --font-letter-spacing-wordmark: 0.24em;
+
+  /* space (index x 4px; 0-5 = 2px) */
+  --space-0: 0px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+
+  /* radius */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* border width */
+  --border-width-hairline: 1px;
+  --border-width-medium: 1.5px;
+  --border-width-thick: 2px;
+
+  /* shadow */
+  --shadow-level-1: 0 4px 16px rgba(0, 0, 0, 0.40);
+  --shadow-level-2: 0 8px 24px rgba(0, 0, 0, 0.50);
+  --shadow-level-3: 0 24px 64px rgba(0, 0, 0, 0.60);
+
+  /* z-index scale */
+  --z-0: 0;
+  --z-10: 10;
+  --z-20: 20;
+  --z-30: 30;
+  --z-40: 40;
+  --z-100: 100;
+  --z-110: 110;
+  --z-200: 200;
+  --z-210: 210;
+  --z-300: 300;
+  --z-400: 400;
+
+  /* motion: duration */
+  --duration-instant: 0ms;
+  --duration-fast: 100ms;
+  --duration-normal: 160ms;
+  --duration-slow: 240ms;
+  --duration-dialog-in: 200ms;
+  --duration-dialog-out: 120ms;
+  --duration-view: 600ms;
+  --duration-tooltip-delay: 500ms;
+
+  /* motion: easing */
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --easing-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --easing-accelerate: cubic-bezier(0.4, 0, 1, 1);
+  --easing-view: cubic-bezier(0.65, 0, 0.35, 1);
+  --easing-linear: cubic-bezier(0, 0, 1, 1);
+
+  /* ============================ SEMANTIC ============================= */
+  /* color */
+  --color-surface-app: var(--color-neutral-100);  /* App / viewport background */
+  --color-surface-panel: var(--color-neutral-150);  /* TopBar, Layers, Inspector, Timeline */
+  --color-surface-raised: var(--color-neutral-200);  /* Floating controls, dialog body */
+  --color-surface-overlay: var(--color-neutral-250);  /* Menus, selects, toasts */
+  --color-surface-tooltip: var(--color-neutral-300);  /* Tooltip. One step above overlay so it reads on top of menus */
+  --color-surface-dragging: var(--color-neutral-300);  /* Layer row while dragged (lifted) */
+  --color-surface-segment-selected: var(--color-neutral-400);  /* Selected item in a segmented control */
+  --color-surface-input-editing: var(--color-neutral-100);  /* Text field / number field while typing (darker well) */
+  --color-surface-control: var(--color-white-a05);  /* Input / secondary button fill (alpha so it adapts to parent) */
+  --color-surface-control-hover: var(--color-white-a08);
+  --color-surface-control-pressed: var(--color-white-a04);
+  --color-surface-hover: var(--color-white-a05);  /* Row / menu item hover */
+  --color-surface-pressed: var(--color-white-a10);
+  --color-surface-selected: var(--color-orange-a12);  /* Selected row */
+  --color-surface-selected-muted: var(--color-white-a08);  /* Secondary-selected (multi-select) row */
+  --color-surface-scrim: var(--color-black-a60);  /* Modal backdrop */
+  --color-border-subtle: var(--color-white-a06);  /* Field default, inner dividers */
+  --color-border-default: var(--color-white-a10);  /* Panel dividers, menus, secondary button */
+  --color-border-strong: var(--color-white-a20);  /* Hover on bordered controls */
+  --color-border-accent: var(--color-orange-500);  /* Text-edit focus, selection */
+  --color-text-primary: var(--color-neutral-950);  /* 16.4:1 on panel */
+  --color-text-secondary: var(--color-neutral-800);  /* 8.1:1 on panel */
+  --color-text-tertiary: var(--color-neutral-700);  /* 4.9:1 on panel (AA) */
+  --color-text-disabled: var(--color-neutral-500);  /* Disabled only. Not for readable content. */
+  --color-text-inverse: var(--color-neutral-100);  /* On accent / light fills (5.9:1 on accent) */
+  --color-text-accent: var(--color-orange-500);  /* 5.7:1 on panel */
+  --color-text-danger: var(--color-red-500);
+  --color-icon-default: var(--color-neutral-800);
+  --color-icon-hover: var(--color-neutral-950);
+  --color-icon-active: var(--color-orange-500);
+  --color-icon-disabled: var(--color-neutral-500);
+  --color-icon-strong: var(--color-neutral-950);
+  --color-accent-base: var(--color-orange-500);
+  --color-accent-hover: var(--color-orange-400);
+  --color-accent-pressed: var(--color-orange-600);
+  --color-accent-subtle: var(--color-orange-a12);
+  --color-accent-muted: var(--color-orange-a32);
+  --color-accent-on: var(--color-neutral-100);  /* Text / icon on accent fill */
+  --color-state-success: var(--color-green-500);
+  --color-state-success-subtle: var(--color-green-a12);
+  --color-state-warning: var(--color-amber-500);
+  --color-state-warning-subtle: var(--color-amber-a12);
+  --color-state-danger: var(--color-red-500);
+  --color-state-danger-subtle: var(--color-red-a12);
+  --color-state-info: var(--color-blue-500);
+  --color-state-info-subtle: var(--color-blue-a12);
+  --color-focus-ring: var(--color-white-a90);  /* 2px outline, 1px offset. Never removed. */
+  --color-viewport-bg: var(--color-neutral-100);  /* Workspace clear color */
+  --color-viewport-scrim: rgba(10, 10, 10, 0.60);  /* Outside-frame dim. Same hue as bg so the bg itself does not change. */
+  --color-viewport-grid-minor: var(--color-white-a10);  /* Before scrim. Appears as ~4% outside the frame. */
+  --color-viewport-grid-major: rgba(255, 255, 255, 0.20);  /* Before scrim. Appears as ~8% outside the frame. */
+  --color-viewport-grid-axis-x: rgba(242, 72, 107, 0.45);  /* World X axis line on the grid */
+  --color-viewport-grid-axis-y: rgba(82, 207, 138, 0.45);  /* World Y axis line on the grid */
+  --color-viewport-frame-line: var(--color-white-a40);  /* 1px export-frame edge */
+  --color-viewport-frame-corner: var(--color-white-a90);  /* 1.5px corner marks */
+  --color-viewport-frame-tick: var(--color-white-a32);  /* Frame ruler ticks */
+  --color-viewport-frame-label: var(--color-neutral-800);  /* Dimension label */
+  --color-viewport-selection-outline: var(--color-orange-500);
+  --color-viewport-selection-halo: var(--color-black-a55);  /* 1px dark halo outside the outline (legible on orange art) */
+  --color-viewport-selection-handle-fill: var(--color-neutral-1000);
+  --color-viewport-selection-handle-stroke: var(--color-orange-500);
+  --color-viewport-hover-outline: rgba(255, 255, 255, 0.72);
+  --color-viewport-gizmo-x: var(--color-red-500);
+  --color-viewport-gizmo-y: var(--color-green-500);
+  --color-viewport-gizmo-z: var(--color-blue-500);
+  --color-viewport-gizmo-active: var(--color-neutral-1000);  /* Hovered / dragged handle */
+  --color-viewport-gizmo-plane-fill: var(--color-white-a16);
+  --color-viewport-light-helper: #E8D9A0;
+  --color-viewport-snap-guide: rgba(255, 74, 28, 0.56);
+  --color-viewport-origin-marker: var(--color-white-a56);
+  --color-viewport-plane-edge: var(--color-white-a10);  /* Outline of each layer plane in Explode / Orbit */
+  --color-viewport-checker-a: #1A1A1A;  /* Transparency checker (thumbnails, color field) */
+  --color-viewport-checker-b: #262626;
+  --color-timeline-ruler-tick: var(--color-white-a24);
+  --color-timeline-ruler-label: var(--color-neutral-700);
+  --color-timeline-loop-region: var(--color-orange-a12);
+  --color-timeline-loop-edge: var(--color-orange-500);
+  --color-timeline-playhead: var(--color-orange-500);
+  --color-timeline-lane-wave: var(--color-neutral-800);
+  --color-timeline-lane-wave-selected: var(--color-orange-500);
+  --color-timeline-lane-fill: var(--color-white-a04);
+
+  /* typography roles (family / size / weight / line-height / letter-spacing) */
+  --type-overline-family: var(--font-family-mono);
+  --type-overline-size: var(--font-size-2xs);
+  --type-overline-weight: var(--font-weight-medium);
+  --type-overline-line-height: var(--font-line-height-2xs);
+  --type-overline-letter-spacing: var(--font-letter-spacing-caps);
+  --type-caption-family: var(--font-family-mono);
+  --type-caption-size: var(--font-size-2xs);
+  --type-caption-weight: var(--font-weight-regular);
+  --type-caption-line-height: var(--font-line-height-2xs);
+  --type-caption-letter-spacing: var(--font-letter-spacing-wide);
+  --type-label-family: var(--font-family-sans);
+  --type-label-size: var(--font-size-xs);
+  --type-label-weight: var(--font-weight-medium);
+  --type-label-line-height: var(--font-line-height-xs);
+  --type-label-letter-spacing: var(--font-letter-spacing-normal);
+  --type-body-family: var(--font-family-sans);
+  --type-body-size: var(--font-size-xs);
+  --type-body-weight: var(--font-weight-regular);
+  --type-body-line-height: var(--font-line-height-xs);
+  --type-body-letter-spacing: var(--font-letter-spacing-normal);
+  --type-value-family: var(--font-family-mono);
+  --type-value-size: var(--font-size-xs);
+  --type-value-weight: var(--font-weight-regular);
+  --type-value-line-height: var(--font-line-height-xs);
+  --type-value-letter-spacing: var(--font-letter-spacing-normal);
+  --type-name-family: var(--font-family-sans);
+  --type-name-size: var(--font-size-sm);
+  --type-name-weight: var(--font-weight-medium);
+  --type-name-line-height: var(--font-line-height-sm);
+  --type-name-letter-spacing: var(--font-letter-spacing-normal);
+  --type-title-sm-family: var(--font-family-sans);
+  --type-title-sm-size: var(--font-size-sm);
+  --type-title-sm-weight: var(--font-weight-semibold);
+  --type-title-sm-line-height: var(--font-line-height-sm);
+  --type-title-sm-letter-spacing: var(--font-letter-spacing-normal);
+  --type-title-family: var(--font-family-sans);
+  --type-title-size: var(--font-size-md);
+  --type-title-weight: var(--font-weight-semibold);
+  --type-title-line-height: var(--font-line-height-md);
+  --type-title-letter-spacing: var(--font-letter-spacing-normal);
+  --type-heading-family: var(--font-family-sans);
+  --type-heading-size: var(--font-size-lg);
+  --type-heading-weight: var(--font-weight-semibold);
+  --type-heading-line-height: var(--font-line-height-lg);
+  --type-heading-letter-spacing: var(--font-letter-spacing-tight);
+  --type-display-family: var(--font-family-sans);
+  --type-display-size: var(--font-size-xl);
+  --type-display-weight: var(--font-weight-semibold);
+  --type-display-line-height: var(--font-line-height-xl);
+  --type-display-letter-spacing: var(--font-letter-spacing-tight);
+  --type-display-lg-family: var(--font-family-sans);
+  --type-display-lg-size: var(--font-size-2xl);
+  --type-display-lg-weight: var(--font-weight-semibold);
+  --type-display-lg-line-height: var(--font-line-height-2xl);
+  --type-display-lg-letter-spacing: var(--font-letter-spacing-tight);
+  --type-hero-family: var(--font-family-sans);
+  --type-hero-size: var(--font-size-3xl);
+  --type-hero-weight: var(--font-weight-semibold);
+  --type-hero-line-height: var(--font-line-height-3xl);
+  --type-hero-letter-spacing: var(--font-letter-spacing-tight);
+  --type-wordmark-family: var(--font-family-sans);
+  --type-wordmark-size: var(--font-size-xs);
+  --type-wordmark-weight: var(--font-weight-semibold);
+  --type-wordmark-line-height: var(--font-line-height-xs);
+  --type-wordmark-letter-spacing: var(--font-letter-spacing-wordmark);
+
+  /* space */
+  --space-inset-panel: var(--space-4);  /* Horizontal padding in panels */
+  --space-inset-control: var(--space-2);  /* Horizontal padding inside controls */
+  --space-inset-menu: var(--space-1);
+  --space-inset-dialog: var(--space-6);
+  --space-gap-tight: var(--space-1);  /* Between related controls (axis fields) */
+  --space-gap-control: var(--space-2);
+  --space-gap-group: var(--space-4);
+  --space-gap-section: var(--space-6);
+  --space-margin-float: var(--space-4);  /* Floating control to viewport edge */
+
+  /* size (component dimensions) */
+  --size-control-sm: 20px;
+  --size-control-md: 24px;
+  --size-control-lg: 32px;
+  --size-icon-sm: 12px;
+  --size-icon-md: 16px;
+  --size-icon-lg: 20px;
+  --size-topbar-height: 48px;
+  --size-panel-layers-width: 272px;
+  --size-panel-inspector-width: 304px;
+  --size-panel-header-height: 40px;
+  --size-section-header-height: 32px;
+  --size-field-row-pitch: 28px;  /* 24px control + 4px gap */
+  --size-field-label-width: 48px;
+  --size-timeline-height: 168px;  /* Default. Range 40 (collapsed) to 320. */
+  --size-timeline-height-collapsed: 40px;
+  --size-timeline-header-height: 40px;
+  --size-timeline-ruler-height: 24px;
+  --size-timeline-lane-height: 24px;
+  --size-timeline-label-width: 200px;
+  --size-layer-row-height: 48px;
+  --size-layer-thumb: 32px;
+  --size-view-control-width: 320px;
+  --size-view-control-height: 80px;
+  --size-slider-thumb: 12px;
+  --size-slider-track: 2px;
+  --size-toggle-width: 28px;
+  --size-toggle-height: 16px;
+  --size-swatch: 16px;
+  --size-dialog-sm: 320px;  /* Confirm / alert */
+  --size-dialog-md: 560px;
+  --size-dialog-lg: 880px;  /* Export */
+  --size-dialog-header-height: 56px;
+  --size-dialog-header-height-sm: 48px;
+  --size-dialog-footer-height: 72px;
+  --size-dialog-footer-height-sm: 56px;
+  --size-menu-min-width: 144px;  /* Submenu / select menu floor */
+  --size-menu-width-default: 200px;  /* Context menus */
+  --size-menu-item-height: 24px;
+  --size-tooltip-max-width: 240px;
+  --size-toast-width: 320px;  /* Default. Range 280 to 400. */
+  --size-toast-width-min: 280px;
+  --size-toast-width-max: 400px;
+  --size-picker-card-width: 352px;
+  --size-picker-card-gap: 24px;
+  --size-picker-preview-height: 368px;
+  --size-export-preview-pane-width: 384px;
+  --size-export-settings-pane-width: 496px;
+  --size-window-min-width: 1280px;
+  --size-window-min-height: 800px;
+  --size-window-base-width: 1440px;
+  --size-window-base-height: 900px;
+
+  /* radius */
+  --radius-control: var(--radius-sm);
+  --radius-swatch: var(--radius-xs);
+  --radius-segment: var(--radius-xs);
+  --radius-floating: var(--radius-md);
+  --radius-menu: var(--radius-md);
+  --radius-dialog: var(--radius-lg);
+  --radius-pill: var(--radius-full);
+  --radius-panel: var(--radius-none);  /* Docked panels are square */
+
+  /* border */
+  --border-width-default: var(--border-width-hairline);
+  --border-width-strong: var(--border-width-medium);
+  --border-width-focus: var(--border-width-thick);
+  --border-focus-offset: 1px;
+
+  /* shadow */
+  --shadow-float: var(--shadow-level-1);  /* ViewControl, toolbar */
+  --shadow-popover: var(--shadow-level-2);  /* Menus, selects, tooltips, color picker */
+  --shadow-dialog: var(--shadow-level-3);  /* Modal */
+
+  /* z-index */
+  --z-index-viewport-canvas: var(--z-0);
+  --z-index-viewport-overlay: var(--z-10);
+  --z-index-panel: var(--z-20);
+  --z-index-floating: var(--z-30);
+  --z-index-resize-handle: var(--z-40);
+  --z-index-menu: var(--z-100);
+  --z-index-tooltip: var(--z-110);
+  --z-index-backdrop: var(--z-200);
+  --z-index-modal: var(--z-210);
+  --z-index-toast: var(--z-300);
+  --z-index-drag-ghost: var(--z-400);
+
+  /* motion */
+  --motion-duration-hover: var(--duration-fast);  /* Color / background change */
+  --motion-duration-press: var(--duration-instant);
+  --motion-duration-popover: var(--duration-normal);
+  --motion-duration-toast-in: var(--duration-normal);
+  --motion-duration-dialog-in: var(--duration-dialog-in);
+  --motion-duration-dialog-out: var(--duration-dialog-out);
+  --motion-duration-view: var(--duration-view);  /* 2D / Explode / Orbit camera + explode-factor interpolation */
+  --motion-duration-panel: var(--duration-slow);  /* Section collapse, timeline resize snap */
+  --motion-easing-standard: var(--easing-standard);
+  --motion-easing-enter: var(--easing-decelerate);
+  --motion-easing-exit: var(--easing-accelerate);
+  --motion-easing-view: var(--easing-view);
+
+  /* ============================ VIEWPORT (scene constants) =========== */
+  /* Mirrored from tokens.json > viewport. The scene reads tokens.json; these are for CSS overlays. */
+  /* grid */
+  --viewport-grid-minor-spacing: 60px;  /* World units (artboard px). Origin = frame center. */
+  --viewport-grid-major-spacing: 300px;  /* Every 5th line */
+  --viewport-grid-line-width: 1px;  /* Screen px, constant */
+  --viewport-grid-fade-start: 800px;  /* Radial distance from camera target where alpha begins to fall */
+  --viewport-grid-fade-end: 2400px;  /* Alpha reaches 0 */
+  --viewport-grid-lod-hide-below: 6px;  /* Minor lines hidden when on-screen spacing is below this */
+  --viewport-grid-lod-full-above: 12px;  /* Minor lines fully visible above this */
+  --viewport-grid-plane-z: -2px;  /* Grid plane sits 2px behind the Background layer (z = 0) */
+  --viewport-grid-extent: 24000px;  /* Half extent of the grid mesh */
+
+  /* finder frame */
+  --viewport-frame-fit-height: 0.64;  /* Max frame height = 0.64 x viewport height */
+  --viewport-frame-fit-width: 0.72;  /* Max frame width = 0.72 x viewport width */
+  --viewport-frame-corner-length: 16px;
+  --viewport-frame-corner-width: 1.5px;
+  --viewport-frame-line-width: 1px;
+  --viewport-frame-tick-minor-step: 100px;  /* Export px between minor ticks */
+  --viewport-frame-tick-major-step: 500px;  /* Export px between major ticks */
+  --viewport-frame-tick-minor-length: 4px;
+  --viewport-frame-tick-major-length: 8px;
+  --viewport-frame-tick-gap: 6px;  /* Frame edge to tick start */
+  --viewport-frame-label-gap: 22px;  /* Frame top edge to label baseline (above the ticks) */
+  --viewport-frame-scrim-opacity: 0.6;
+
+  /* selection */
+  --viewport-selection-outline-width: 1.5px;
+  --viewport-selection-halo-width: 1px;
+  --viewport-selection-handle-size: 6px;
+  --viewport-selection-hover-outline-width: 1px;
+  --viewport-selection-readout-offset: 8px;
+
+  /* gizmo */
+  --viewport-gizmo-axis-length: 64px;  /* Constant screen size */
+  --viewport-gizmo-axis-width: 2px;
+  --viewport-gizmo-arrow-head: 10px;
+  --viewport-gizmo-plane-offset: 20px;
+  --viewport-gizmo-plane-size: 14px;
+  --viewport-gizmo-hit-radius: 8px;
+  --viewport-gizmo-ring-radius: 56px;
+  --viewport-gizmo-cube-size: 8px;
+
+  /* depth */
+  --viewport-depth-default: 80px;
+  --viewport-depth-min: 0px;
+  --viewport-depth-max: 240px;
+  --viewport-depth-step: 1px;
+
+  /* camera transition */
+  --viewport-camera-transition-duration: 600ms;
+  --viewport-camera-transition-easing: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* ============================ ARTWORK PALETTES (templates) ========= */
+  /* template (a) Explode Poster */
+  --color-art-a-black: #000000;
+  --color-art-a-orange: #FF4A1C;
+  --color-art-a-bone: #EFEBE3;
+  --color-art-a-graphite: #2E2E2E;
+  --color-art-a-smoke: #9A9A9A;
+
+  /* template (b) Glass Calibration Chart */
+  --color-art-b-cream: #ECE6D6;
+  --color-art-b-ink: #14130F;
+  --color-art-b-terracotta: #C65A3C;
+  --color-art-b-grid: #D3CCB9;
+  --color-art-b-stone: #8F8A7C;
+
+  /* template (c) Glass Type */
+  --color-art-c-black: #000000;
+  --color-art-c-cyan: #2FD0E3;
+  --color-art-c-white: #F4F4F4;
+  --color-art-c-haze: #6B6B6B;
+  --color-art-c-steel: #9FB4B9;
+
+}
+
+/* ---- Base rules (apply once at the app root) ---- */
+html, body {
+  margin: 0;
+  background: var(--color-surface-app);
+  color: var(--color-text-primary);
+  font-family: var(--type-body-family);
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line-height);
+  font-weight: var(--type-body-weight);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+/* Numerals align in columns everywhere */
+.num, [data-num], input[type="text"], input[type="number"] { font-variant-numeric: tabular-nums; }
+/* Japanese text: strict line breaking, no auto-trim in fixed UI */
+:lang(ja), .jp { line-break: strict; overflow-wrap: anywhere; font-feature-settings: "palt" 0; }
+/* Focus ring: keyboard only, never removed */
+:focus-visible {
+  outline: var(--border-width-focus) solid var(--color-focus-ring);
+  outline-offset: var(--border-focus-offset);
+}
+:focus:not(:focus-visible) { outline: none; }
+/* Reduced motion: kill UI transitions; camera interpolation becomes instant */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+  :root { --viewport-camera-transition-duration: 0ms; }
+}
