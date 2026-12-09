@@ -1,0 +1,210 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e6]: ▥
+      - text: STRATA
+      - generic [ref=e7]: MOTION STUDIO
+    - textbox "プロジェクト名" [ref=e9]: KŌHA — 創造の構造
+    - generic [ref=e10]:
+      - button "↶" [disabled] [ref=e11]
+      - button "↷" [disabled] [ref=e12]
+      - button "Templates" [ref=e13] [cursor=pointer]
+      - button "Save JSON" [ref=e14] [cursor=pointer]
+      - button "Open" [ref=e15] [cursor=pointer]
+      - button "?" [ref=e16] [cursor=pointer]
+      - button "Export ↗" [ref=e17] [cursor=pointer]
+  - generic [ref=e18]:
+    - complementary [ref=e19]:
+      - generic [ref=e20]:
+        - heading "Layers 10" [level=2] [ref=e21]
+        - combobox "レイヤーを追加" [ref=e22]:
+          - option "＋ Add" [disabled] [selected]
+          - option "text"
+          - option "shape"
+          - option "image"
+          - option "marks"
+          - option "object3d"
+          - option "type3d"
+      - generic [ref=e23]:
+        - button "複製 ⌘D" [disabled] [ref=e24]
+        - button "削除 ⌫" [disabled] [ref=e25]
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - button "T Edition details text / 440 × 60" [ref=e28]:
+            - generic [ref=e29]: T
+            - generic [ref=e30]:
+              - generic [ref=e31]: Edition details
+              - generic [ref=e32]: text / 440 × 60
+          - button "Edition details 非表示" [ref=e33] [cursor=pointer]: ◉
+          - button "Edition details ロック切替" [ref=e34] [cursor=pointer]: ·
+        - generic [ref=e35]:
+          - button "⌗ Barcode / 001 marks / 210 × 65" [ref=e36]:
+            - generic [ref=e37]: ⌗
+            - generic [ref=e38]:
+              - generic [ref=e39]: Barcode / 001
+              - generic [ref=e40]: marks / 210 × 65
+          - button "Barcode / 001 非表示" [ref=e41] [cursor=pointer]: ◉
+          - button "Barcode / 001 ロック切替" [ref=e42] [cursor=pointer]: ·
+        - generic [ref=e43]:
+          - button "T 創造 / headline text / 660 × 330" [ref=e44]:
+            - generic [ref=e45]: T
+            - generic [ref=e46]:
+              - generic [ref=e47]: 創造 / headline
+              - generic [ref=e48]: text / 660 × 330
+          - button "創造 / headline 非表示" [ref=e49] [cursor=pointer]: ◉
+          - button "創造 / headline ロック切替" [ref=e50] [cursor=pointer]: ·
+        - generic [ref=e51]:
+          - button "◉ Glass sphere object3d / 310 × 310" [ref=e52]:
+            - generic [ref=e53]: ◉
+            - generic [ref=e54]:
+              - generic [ref=e55]: Glass sphere
+              - generic [ref=e56]: object3d / 310 × 310
+          - button "Glass sphere 非表示" [ref=e57] [cursor=pointer]: ◉
+          - button "Glass sphere ロック切替" [ref=e58] [cursor=pointer]: ·
+        - generic [ref=e59]:
+          - button "⌗ Registration marks marks / 670 × 450" [ref=e60]:
+            - generic [ref=e61]: ⌗
+            - generic [ref=e62]:
+              - generic [ref=e63]: Registration marks
+              - generic [ref=e64]: marks / 670 × 450
+          - button "Registration marks 非表示" [ref=e65] [cursor=pointer]: ◉
+          - button "Registration marks ロック切替" [ref=e66] [cursor=pointer]: ·
+        - generic [ref=e67]:
+          - button "T Studio annotation text / 340 × 100" [ref=e68]:
+            - generic [ref=e69]: T
+            - generic [ref=e70]:
+              - generic [ref=e71]: Studio annotation
+              - generic [ref=e72]: text / 340 × 100
+          - button "Studio annotation 非表示" [ref=e73] [cursor=pointer]: ◉
+          - button "Studio annotation ロック切替" [ref=e74] [cursor=pointer]: ·
+        - generic [ref=e75]:
+          - button "◩ Signal bar shape / 700 × 10" [ref=e76]:
+            - generic [ref=e77]: ◩
+            - generic [ref=e78]:
+              - generic [ref=e79]: Signal bar
+              - generic [ref=e80]: shape / 700 × 10
+          - button "Signal bar 非表示" [ref=e81] [cursor=pointer]: ◉
+          - button "Signal bar ロック切替" [ref=e82] [cursor=pointer]: ·
+        - generic [ref=e83]:
+          - button "T KŌHA / logotype text / 700 × 210" [ref=e84]:
+            - generic [ref=e85]: T
+            - generic [ref=e86]:
+              - generic [ref=e87]: KŌHA / logotype
+              - generic [ref=e88]: text / 700 × 210
+          - button "KŌHA / logotype 非表示" [ref=e89] [cursor=pointer]: ◉
+          - button "KŌHA / logotype ロック切替" [ref=e90] [cursor=pointer]: ·
+        - generic [ref=e91]:
+          - button "⌗ Technical grid marks / 700 × 880" [ref=e92]:
+            - generic [ref=e93]: ⌗
+            - generic [ref=e94]:
+              - generic [ref=e95]: Technical grid
+              - generic [ref=e96]: marks / 700 × 880
+          - button "Technical grid 非表示" [ref=e97] [cursor=pointer]: ◉
+          - button "Technical grid ロック切替" [ref=e98] [cursor=pointer]: ·
+        - generic [ref=e99]:
+          - button "▧ Background background" [ref=e100]:
+            - generic [ref=e101]: ▧
+            - generic [ref=e102]:
+              - generic [ref=e103]: Background
+              - generic [ref=e104]: background
+          - button "Background 非表示" [ref=e105] [cursor=pointer]: ◉
+          - button "Background ロック切替" [disabled] [ref=e106]: ▣
+      - generic [ref=e107]:
+        - heading "Canvas" [level=3] [ref=e108]
+        - generic [ref=e109]:
+          - generic [ref=e110]: Aspect
+          - combobox "Aspect" [ref=e111]:
+            - option "4:5" [selected]
+            - option "1:1"
+            - option "9:16"
+            - option "16:9"
+            - option "3:4"
+        - generic [ref=e112]:
+          - generic [ref=e113]: Color
+          - generic [ref=e114]:
+            - 'textbox "Color #0A0A0A" [ref=e115] [cursor=pointer]': "#0a0a0a"
+            - code [ref=e116]: "#0A0A0A"
+        - generic [ref=e117]:
+          - generic [ref=e118]: Environment
+          - combobox "Environment" [ref=e119]:
+            - option "studio" [selected]
+            - option "sunset"
+            - option "night"
+        - paragraph [ref=e120]: 自動保存 / このブラウザー内
+    - main [ref=e121]:
+      - generic:
+        - generic: WORKSPACE / EXPLODE
+        - generic: 800 × 1000 px
+      - generic:
+        - generic: EXPORT FRAME / 4:5
+      - generic [ref=e125]:
+        - button "↔ W" [ref=e126] [cursor=pointer]
+        - button "↻ E" [ref=e127] [cursor=pointer]
+        - button "⤢ R" [ref=e128] [cursor=pointer]
+        - button "⌗ Snap" [ref=e129] [cursor=pointer]
+      - generic [ref=e130]:
+        - generic [ref=e131]:
+          - generic [ref=e132]:
+            - text: Depth
+            - status "Depth 28" [ref=e133]: 28 px
+          - slider [ref=e134]: "28"
+        - generic [ref=e135]:
+          - button "2D View 1" [ref=e136] [cursor=pointer]
+          - button "Explode 2" [ref=e137] [cursor=pointer]
+          - button "Orbit 3" [ref=e138] [cursor=pointer]
+      - generic: クリックで選択 · W / E / R で変形 · 画像をドロップして追加
+    - complementary [ref=e139]:
+      - generic [ref=e140]:
+        - heading "Inspector" [level=2] [ref=e141]
+        - generic [ref=e142]: PROJECT
+      - generic [ref=e143]:
+        - generic [ref=e144]:
+          - generic [ref=e145]: ＋
+          - paragraph [ref=e146]: レイヤーを選択して編集
+          - text: 位置・素材・モーションを調整できます
+        - generic [ref=e147]:
+          - heading "Camera / Workspace" [level=3] [ref=e148]
+          - generic [ref=e149]:
+            - generic [ref=e150]: Camera motion
+            - combobox "Camera motion" [ref=e151]:
+              - option "static" [selected]
+              - option "orbitSwing"
+              - option "dollyBreathe"
+              - option "parallaxDrift"
+          - generic [ref=e152]:
+            - generic [ref=e153]:
+              - text: Amount
+              - status "Amount 20" [ref=e154]: "20"
+            - slider [ref=e155]: "20"
+          - generic [ref=e156]:
+            - generic [ref=e157]:
+              - text: Explode breathe
+              - status "Explode breathe 0" [ref=e158]: "0"
+            - slider [ref=e159]: "0"
+  - contentinfo [ref=e160]:
+    - button "再生" [ref=e161] [cursor=pointer]: ▶
+    - generic [ref=e162]:
+      - strong [ref=e163]: 0.00s
+      - generic [ref=e164]: / 3.00s
+    - generic [ref=e165]:
+      - generic [ref=e166]:
+        - generic [ref=e167]: "0.0"
+        - generic [ref=e168]: "0.5"
+        - generic [ref=e169]: "1.0"
+        - generic [ref=e170]: "1.5"
+        - generic [ref=e171]: "2.0"
+        - generic [ref=e172]: "2.5"
+        - generic [ref=e173]: "3.0"
+      - slider "タイムライン" [ref=e174]: "0"
+    - generic [ref=e175]:
+      - generic [ref=e176]: Duration
+      - spinbutton "Duration" [ref=e177]: "3"
+    - generic [ref=e178]:
+      - generic [ref=e179]: FPS
+      - combobox "FPS" [ref=e180]:
+        - option "12"
+        - option "15" [selected]
+        - option "24"
+        - option "30"
+        - option "60"
+    - generic [ref=e181]: ↻ LOOP
