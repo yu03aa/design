@@ -1,0 +1,14 @@
+{
+  "PLAN-v2": {
+    "depends_on": [],
+    "number": "1",
+    "status": "dispatched",
+    "url": "https://github.com/yu03aa/design/issues/1"
+  },
+  "DESIGN-v2": {
+    "depends_on": [],
+    "number": "2",
+    "status": "dispatched",
+    "url": "https://github.com/yu03aa/design/issues/2"
+  }
+}

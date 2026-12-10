@@ -6,3 +6,4 @@ dist/
 .vite/
 orchestration/logs/
 .playwright-mcp/
+orchestration/issues-map.json.lock/

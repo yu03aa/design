@@ -15,12 +15,23 @@
 | 成果物 | `orchestration/artifacts/` | レビュー用スクリーンショット、GIF の検証結果など |
 | ログ | `orchestration/logs/`（git 管理外） | エージェントの実行ログ |
 
+## v2: issue 駆動の実行（1 issue = 1 ブランチ = 1 worktree）
+
+| 手順 | コマンド | 内容 |
+|---|---|---|
+| 起票 | `node orchestration/bin/issues.mjs create` | `plans/issues.json` から GitHub issue を作成し、`orchestration/issues-map.json` に key・番号・ブランチ・worktree を記録する（何度実行しても重複しない） |
+| 着手可能の抽出 | `node orchestration/bin/issues.mjs ready [wave]` | 依存がすべて merged の todo issue を列挙する |
+| ワークスペース作成 | `orchestration/bin/ws.sh <KEY>` | `/Users/yu24/orca/workspaces/design/<番号>-<slug>` に `dept/engineering` から `feat/<番号>-<slug>` を切る（node_modules は APFS クローン） |
+| 実装 | `orchestration/bin/run-wave.sh [-j N] <KEY>...` | `dispatch-issue.sh` で Codex を並列に起動する（既定 4 並列） |
+| 統合 | `orchestration/bin/land.sh <KEY>` | 所有権チェック付きのコミット、typecheck / test / build、push、PR、`dept/engineering` への統合と push、issue のクローズ、worktree の削除 |
+
 ## 担当エージェント
 
 | 部署 | エージェント | 起動方法 |
 |---|---|---|
+| プラン | Claude Opus | Cursor の Claude サブエージェント（出力は `plans/`） |
 | デザイン | Claude Sonnet | Cursor の Sonnet サブエージェント（`claude` CLI にログイン済みなら `dispatch.sh design`） |
-| エンジニア | Codex | `dispatch.sh engineering`（`codex exec`、workspace-write サンドボックス） |
+| エンジニア | Codex | v1: `dispatch.sh engineering`、v2: `dispatch-issue.sh` / `run-wave.sh`（`codex exec`、workspace-write サンドボックス） |
 
 ## チケットのライフサイクル
 
