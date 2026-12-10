@@ -7,8 +7,14 @@
 | 部署 | 担当 | ブランチ | worktree | 所有範囲（編集してよい場所） |
 |---|---|---|---|---|
 | 統括 (PM) | Cursor Agent | `main` | `/Users/yu24/orca/design` | `AGENTS.md`, `brief/`, `orchestration/` |
+| プラン部署 | Claude（Opus） | `dept/planning` | `.worktrees/planning` | `plans/` のみ |
 | デザイン部署 | Claude Sonnet | `dept/design` | `.worktrees/design` | `design/` のみ |
-| エンジニア部署 | Codex | `dept/engineering` | `.worktrees/engineering` | `design/`・`brief/`・`AGENTS.md`・`orchestration/` 以外のすべて（`src/`, `public/`, `index.html`, `package.json`, 設定ファイル, `engineering/`） |
+| エンジニア部署 | Codex | `dept/engineering`（統合）と issue ブランチ `feat/<番号>-<slug>` | `.worktrees/engineering` と `/Users/yu24/orca/workspaces/design/<番号>-<slug>` | `design/`・`brief/`・`plans/`・`AGENTS.md`・`orchestration/` 以外のすべて（`src/`, `public/`, `index.html`, `package.json`, 設定ファイル, `engineering/`） |
+
+### v2 以降のワークスペース運用
+
+- **1 issue = 1 ブランチ = 1 worktree。** エンジニアの issue ブランチは `dept/engineering` から切り、完了後に統括が PR 経由で `dept/engineering` に統合する。
+- issue は GitHub（`yu03aa/design`）で管理する。プラン部署が実装計画を書き、Codex がそれに従って実装する。
 
 ## オーケストレーション（全工程に適用）
 
