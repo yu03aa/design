@@ -47,22 +47,46 @@ export function drawLayerTexture(
   if (layer.kind === "text") {
     ctx.fillStyle = layer.color;
     ctx.font = `${layer.fontWeight} ${layer.fontSize}px ${layer.fontFamily}`;
-    ctx.textBaseline = "top";
+    const lines = layer.text.split("\n");
+    ctx.textBaseline = "alphabetic";
+    const metrics = lines.map((text) => ctx.measureText(text));
+    const ascent = Math.max(...metrics.map((m) => m.actualBoundingBoxAscent)),
+      descent = Math.max(...metrics.map((m) => m.actualBoundingBoxDescent));
+    const inkHeight = Math.max(
+      1,
+      (lines.length - 1) * layer.fontSize * layer.lineHeight + ascent + descent,
+    );
+    const inkWidth = Math.max(
+      1,
+      ...lines.map(
+        (text, i) =>
+          metrics[i].width +
+          Math.max(0, [...text].length - 1) * layer.letterSpacing,
+      ),
+    );
+    const sx = Math.min(1, w / inkWidth),
+      sy = Math.min(1, h / inkHeight);
+    ctx.save();
+    ctx.scale(sx, sy);
     const x =
-      layer.align === "center" ? w / 2 : layer.align === "right" ? w : 0;
-    layer.text
-      .split("\n")
-      .forEach((line, i) =>
-        trackedText(
-          ctx,
-          line,
-          x,
-          i * layer.fontSize * layer.lineHeight,
-          layer.letterSpacing,
-          layer.align,
-        ),
-      );
+      layer.align === "center"
+        ? w / sx / 2
+        : layer.align === "right"
+          ? w / sx
+          : 0;
+    lines.forEach((line, i) =>
+      trackedText(
+        ctx,
+        line,
+        x,
+        ascent + i * layer.fontSize * layer.lineHeight,
+        layer.letterSpacing,
+        layer.align,
+      ),
+    );
+    ctx.restore();
   }
+
   if (layer.kind === "shape") {
     ctx.fillStyle = layer.fill;
     ctx.strokeStyle = layer.stroke;
@@ -154,6 +178,25 @@ export function drawLayerTexture(
     };
     switch (layer.mark) {
       case "grid":
+        if (layer.style === "hatch") {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, w, h);
+          ctx.clip();
+          ctx.translate(w / 2, h / 2);
+          ctx.rotate(((layer.angle ?? 45) * Math.PI) / 180);
+          const r = Math.hypot(w, h);
+          for (let x = -r; x < r; x += layer.spacing)
+            ctx.fillRect(x, -r, layer.lineWidth, r * 2);
+          ctx.restore();
+          break;
+        }
+        if (layer.style === "dots") {
+          for (let x = 0; x < w; x += layer.spacing)
+            for (let y = 0; y < h; y += layer.spacing)
+              ctx.fillRect(x, y, layer.lineWidth, layer.lineWidth);
+          break;
+        }
         for (let x = 1, i = 0; x < w; x += layer.spacing, i++) {
           ctx.lineWidth = i % 5 ? layer.lineWidth : layer.lineWidth * 2;
           ctx.strokeStyle =
@@ -169,14 +212,18 @@ export function drawLayerTexture(
         break;
       case "crosshair":
         if (!layer.ringRadii) {
-          cross(w / 2, h / 2, Math.min(w, h) / 2);
-          if (layer.spacing <= 10)
+          const gap = (layer.gap ?? 0) / 2;
+          line(0, h / 2, w / 2 - gap, h / 2);
+          line(w / 2 + gap, h / 2, w, h / 2);
+          line(w / 2, 0, w / 2, h / 2 - gap);
+          line(w / 2, h / 2 + gap, w / 2, h);
+          if (layer.style === "crossTicks" || layer.spacing <= 10)
             for (let i = 0; i < Math.max(w, h); i += layer.spacing) {
               if (i < w) line(i, h / 2 - 4, i, h / 2 + 4);
               if (i < h) line(w / 2 - 4, i, w / 2 + 4, i);
             }
         }
-        if (w > 20)
+        if (w > 20 && layer.style !== "cross" && layer.style !== "crossTicks")
           for (const r of layer.ringRadii ?? [Math.min(w, h) * 0.28]) {
             ctx.beginPath();
             ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
@@ -184,6 +231,25 @@ export function drawLayerTexture(
           }
         break;
       case "registration":
+        if (layer.ringRadii) {
+          layer.ringRadii.forEach((r, i) => {
+            ctx.strokeStyle = i
+              ? (layer.majorColor ?? layer.color)
+              : layer.color;
+            ctx.lineWidth = i ? layer.lineWidth * 2 : layer.lineWidth;
+            ctx.beginPath();
+            ctx.arc(
+              w / 2,
+              h / 2,
+              r,
+              i ? -Math.PI / 18 : 0,
+              i ? Math.PI / 2 : Math.PI * 2,
+            );
+            ctx.stroke();
+          });
+          cross(w / 2, h / 2, 24);
+          break;
+        }
         for (const x of [20, w - 20])
           for (const y of [20, h - 20]) {
             cross(x, y, (layer.registrationSize ?? 28) / 2);
@@ -223,11 +289,23 @@ export function drawLayerTexture(
           }
         break;
       }
-      case "label":
-        ctx.font = `${Math.min(22, h * 0.5)}px monospace`;
+      case "label": {
+        const size = layer.fontSize ?? Math.min(22, h * 0.5);
+        ctx.font = `500 ${size}px ${layer.fontFamily ?? '"JetBrains Mono", monospace'}`;
         ctx.textBaseline = "middle";
-        ctx.fillText(layer.label, 0, h / 2);
+        const lines = layer.label.split("\n");
+        lines.forEach((text, i) =>
+          trackedText(
+            ctx,
+            text,
+            0,
+            h / 2 + (i - (lines.length - 1) / 2) * size * 1.45,
+            layer.tracking ?? 0,
+            "left",
+          ),
+        );
         break;
+      }
     }
   }
   const texture = new THREE.CanvasTexture(canvas);

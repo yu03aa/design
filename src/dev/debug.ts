@@ -1,3 +1,7 @@
+import {
+  debugTransmission,
+  transmissionDiagnostics,
+} from "../scene/transmission";
 import { autoplayTemplate } from "../engine/transitions";
 import { useEditor } from "../store/editor";
 import { useClock } from "../engine/clock";
@@ -28,6 +32,7 @@ async function ready() {
   await nextFrame();
 }
 const api = {
+  debugTransmission,
   async setView(mode: Project["view"]["mode"]) {
     editable();
     if (!["2d", "explode", "orbit"].includes(mode))
@@ -99,7 +104,9 @@ const api = {
       !Number.isFinite(options.duration) ||
       options.duration < 1 ||
       options.duration > 10 ||
-      ![32, 64, 128, 256].includes(options.colors) ||
+      !Number.isInteger(options.colors) ||
+      options.colors < 16 ||
+      options.colors > 256 ||
       !["global", "frame"].includes(options.palette)
     )
       throw new Error("GIFオプションが範囲外です");
@@ -116,6 +123,9 @@ const api = {
       playing: c.playing,
       exporting: s.exporting,
       ready: Boolean(r && !r.pending.size && !r.errors.size),
+      transmission: transmissionDiagnostics,
+      pending: r ? [...r.pending] : [],
+      errors: r ? [...r.errors] : [],
       finder: r?.finder,
       size: r?.size,
       camera: r

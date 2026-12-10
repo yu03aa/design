@@ -1,6 +1,8 @@
+import { serializeProject } from "../model/project";
+import { downloadBlob } from "../export/render";
 import { autoplayTemplate } from "../engine/transitions";
 import { useEffect, useState } from "react";
-import { useEditor, startAutosave } from "../store/editor";
+import { useEditor, startAutosave, STORAGE_KEY } from "../store/editor";
 import { useClock } from "../engine/clock";
 import { TopBar } from "./TopBar";
 import { LayersPanel } from "./LayersPanel";
@@ -11,21 +13,27 @@ import { ExportDialog } from "./ExportDialog";
 import { TemplatePicker } from "./TemplatePicker";
 import { Modal } from "./fields";
 const shortcuts = [
-  ["W / E / R", "移動 / 回転 / 拡縮"],
-  ["Delete / Backspace", "レイヤー削除"],
-  ["⌘ / Ctrl + D", "複製"],
-  ["⌘ / Ctrl + Z", "元に戻す"],
-  ["⇧⌘ / Ctrl + Shift + Z", "やり直す"],
-  ["Space", "再生 / 停止"],
+  ["W / E / R", "Move / Rotate / Scale"],
+  ["Delete / Backspace", "Delete layer"],
+  ["⌘ / Ctrl + D", "Duplicate"],
+  ["⌘ / Ctrl + Z", "Undo"],
+  ["⇧⌘ / Ctrl + Shift + Z", "Redo"],
+  ["Space", "Play / Pause"],
   ["1 / 2 / 3", "2D / Explode / Orbit"],
-  ["H / L", "表示切替 / ロック"],
-  ["[ / ]", "背面 / 前面へ"],
-  ["Esc", "選択解除"],
-  ["?", "この一覧を表示"],
+  ["H / L", "Visibility / Lock"],
+  ["[ / ]", "Move back / forward"],
+  ["Esc", "Deselect"],
+  ["?", "Show shortcuts"],
 ];
 export function AppShell() {
   const [dialog, setDialog] = useState<"export" | "templates" | "help" | null>(
-    null,
+    (() => {
+      try {
+        return localStorage.getItem(STORAGE_KEY) ? null : "templates";
+      } catch {
+        return "templates";
+      }
+    })(),
   );
   useEffect(startAutosave, []);
   useEffect(() => {
@@ -34,6 +42,10 @@ export function AppShell() {
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
+      if (dialog === "help" && e.key === "?") {
+        setDialog(null);
+        return;
+      }
       if (
         dialog ||
         target.isContentEditable ||
@@ -54,8 +66,63 @@ export function AppShell() {
         s.duplicate();
         return;
       }
-      if (command || e.altKey) return;
+      if (command) {
+        if (["s", "o", "e", "n", "i"].includes(key)) e.preventDefault();
+        if (key === "s")
+          downloadBlob(
+            new Blob([serializeProject(s.project)], {
+              type: "application/json",
+            }),
+            `${s.project.name}.strata.json`,
+          );
+        if (key === "o") document.getElementById("open-project")?.click();
+        if (key === "e") setDialog("export");
+        if (key === "n") setDialog("templates");
+        if (key === "i") window.dispatchEvent(new Event("strata:import"));
+        return;
+      }
+      if (key.startsWith("arrow") && s.selectedId) {
+        e.preventDefault();
+        s.updateLayer(s.selectedId, (l) => {
+          const axis = e.altKey
+            ? 2
+            : ["arrowup", "arrowdown"].includes(key)
+              ? 1
+              : 0;
+          l.transform.position[axis] +=
+            (["arrowup", "arrowright"].includes(key) ? 1 : -1) *
+            (e.shiftKey ? 10 : 1);
+        });
+        return;
+      }
+      if (e.altKey) return;
       switch (key) {
+        case "g":
+          if (e.shiftKey) useEditor.setState({ grid: !s.grid });
+          else s.toggleSnap();
+          break;
+        case "0":
+          useEditor.setState({ zoom: null });
+          break;
+        case "home":
+          useClock.getState().scrub(0);
+          break;
+        case ",":
+        case ".":
+          useClock
+            .getState()
+            .scrub(
+              Math.max(
+                0,
+                Math.min(
+                  1 - 1 / (s.project.loop.duration * s.project.loop.fps),
+                  useClock.getState().phase +
+                    (key === "." ? 1 : -1) /
+                      (s.project.loop.duration * s.project.loop.fps),
+                ),
+              ),
+            );
+          break;
         case "w":
           s.setMode("translate");
           break;
@@ -117,10 +184,12 @@ export function AppShell() {
       />
       <div className="workspace">
         <LayersPanel />
-        <Viewport />
+        <div className="center-workspace">
+          <Viewport />
+          <Timeline />
+        </div>
         <Inspector />
       </div>
-      <Timeline />
       {dialog === "export" && <ExportDialog onClose={() => setDialog(null)} />}
       {dialog === "templates" && (
         <TemplatePicker onClose={() => setDialog(null)} />

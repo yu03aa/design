@@ -1,0 +1,20 @@
+/** Shared UI messages; artwork copy belongs to project templates. */
+export const copy = {
+  imageFailed: "Could not load the image. Replace it with another file.",
+  canceled: "Export canceled.",
+  notReady: "The scene is not ready. Try again in a moment.",
+  editing: "Finish the current edit or export, then try again.",
+  gpuLimit: "This image exceeds the GPU limit. Choose a smaller size.",
+  imageTimeout: "Image loading timed out. Replace the image and try again.",
+  gifFailed: "GIF encoding failed. Try a smaller size.",
+  pngFailed: "PNG encoding failed. Try again.",
+  webmUnsupported: "WebM is not supported in this browser.",
+  webmCodec: "No WebM codec is available. Export a GIF instead.",
+  recordingFailed: "Recording failed. Try again with a smaller size.",
+  imageData: "Use a PNG, JPEG, WebP or GIF image.",
+  duplicateIds: "Layer IDs must be unique.",
+  backgroundRequired: "A single Background layer is required at the back.",
+  ratioMismatch: "Canvas dimensions must match the selected ratio.",
+  projectLarge: "This project is too large. Use a file under 45 MB.",
+  projectFailed: "Could not open the project",
+} as const;

@@ -30,7 +30,23 @@ export function applyLayerPose(
         layer.kind === "type3d" &&
         typeof child.userData.sliceIndex === "number"
       ) {
-        child.position.x = layer.sliceWave
+        child.position.set(0, 0, 0);
+        if (layer.motion.preset === "wave") {
+          const axis = { x: 0, y: 1, z: 2 }[layer.motion.axis];
+          child.position.setComponent(
+            axis,
+            (layer.motion.amplitude / 100) *
+              Math.sin(
+                TAU *
+                  wrapPhase(
+                    wrapPhase(phase) * layer.motion.cycles +
+                      layer.motion.phase -
+                      child.userData.sliceIndex / layer.slices,
+                  ),
+              ),
+          );
+        }
+        child.position.x += layer.sliceWave
           ? (layer.sliceOffset / 100) *
             Math.sin(
               TAU *
@@ -91,14 +107,16 @@ export function fitFinderDistance(
   fov: number,
   size: { width: number; height: number },
   finder: FinderRect,
-  inset = 24,
+  inset: number | { x: number; y: number } = 24,
 ) {
   const normal = direction.clone().normalize();
   const right = new THREE.Vector3(0, 1, 0).cross(normal).normalize();
   const up = normal.clone().cross(right).normalize();
   const tangent = Math.tan(THREE.MathUtils.degToRad(fov / 2));
-  const tx = (tangent * Math.max(1, finder.width - inset * 2)) / size.height;
-  const ty = (tangent * Math.max(1, finder.height - inset * 2)) / size.height;
+  const ix = typeof inset === "number" ? inset : inset.x,
+    iy = typeof inset === "number" ? inset : inset.y;
+  const tx = (tangent * Math.max(1, finder.width - ix * 2)) / size.height;
+  const ty = (tangent * Math.max(1, finder.height - iy * 2)) / size.height;
   return points.reduce((distance, point) => {
     const relative = point.clone().sub(target),
       z = relative.dot(normal);

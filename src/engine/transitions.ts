@@ -1,32 +1,38 @@
+import { viewportNumber } from "../styles/tokens";
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
-export const expoOut = (v: number) =>
-  v >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp01(v));
-/** UI transition only; exports settle this before phase-driven rendering. */
+/** Cubic-bezier(.65, 0, .35, 1), solving x before evaluating y. */
+export function viewEase(value: number) {
+  const x = clamp01(value);
+  let low = 0,
+    high = 1,
+    t = x;
+  for (let i = 0; i < 16; i++) {
+    t = (low + high) / 2;
+    const q = 1 - t;
+    const bx = 3 * q * q * t * 0.65 + 3 * q * t * t * 0.35 + t * t * t;
+    if (bx < x) low = t;
+    else high = t;
+  }
+  return x === 0 || x === 1 ? x : 3 * (1 - t) * t * t + t * t * t;
+}
+export const expoOut = viewEase;
 export function layerTransition(
   elapsed: number,
-  index: number,
-  count: number,
+  _index: number,
+  _count: number,
   from: number,
   goal: number,
-  intro = false,
+  _intro = false,
 ) {
-  const delay = Math.min(
-    0.36,
-    (goal ? index : count - 1 - index) * (intro ? 0.04 : 0.03),
+  return (
+    from +
+    (goal - from) *
+      viewEase(elapsed / (viewportNumber("camera.transition-duration") / 1000))
   );
-  const t = Math.max(0, elapsed - delay);
-  const progress = intro
-    ? expoOut(t / 0.9)
-    : goal && t < 0.88
-      ? t <= 0.72
-        ? expoOut(t / 0.72) * 1.06
-        : 1.06 - 0.06 * expoOut((t - 0.72) / 0.16)
-      : expoOut(t / 0.72);
-  return from + (goal - from) * progress;
 }
 export const reducedMotion = () =>
   typeof window !== "undefined" &&
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 export function autoplayTemplate() {
-  return !reducedMotion();
+  return true;
 }

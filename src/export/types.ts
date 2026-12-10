@@ -6,6 +6,7 @@ export interface GifOptions {
   palette: "global" | "frame";
   supersample: boolean;
   dither: boolean;
+  ditherMode?: "none" | "bayer" | "floyd";
 }
 export type WorkerRequest =
   | {
@@ -15,12 +16,14 @@ export type WorkerRequest =
       fps: number;
       colors: number;
       dither: boolean;
+      ditherMode?: "none" | "bayer" | "floyd";
       samples?: Uint8Array;
     }
   | { type: "frame"; pixels: Uint8Array; index: number }
   | { type: "finish" };
 export type WorkerResponse =
   | { type: "ready" | "frame" }
+  | { type: "stage"; stage: "Quantize" | "Encode" }
   | { type: "done"; bytes: Uint8Array }
   | { type: "error"; message: string };
 export const framePhases = (duration: number, fps: number) =>

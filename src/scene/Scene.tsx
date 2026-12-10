@@ -1,3 +1,4 @@
+import { WorkspaceGrid } from "./WorkspaceGrid";
 import {
   useCallback,
   useEffect,
@@ -10,7 +11,6 @@ import { useFrame, useThree } from "@react-three/fiber";
 import {
   Environment,
   Html,
-  Grid,
   Lightformer,
   TransformControls,
   useFBO,
@@ -34,7 +34,7 @@ import { LayerView } from "./LayerView";
 import { sceneBridge, type SceneRuntime } from "./bridge";
 import { getFinderRect } from "./finder";
 import type { Project, Vec3 } from "../model/project";
-import { cssColor } from "../styles/tokens";
+import { viewportNumber, viewportTokens, token } from "../styles/tokens";
 import { renderTransmission, TransmissionBuffer } from "./transmission";
 function Lighting({
   environment,
@@ -49,7 +49,8 @@ function Lighting({
   useFrame((_, delta) => {
     if (useEditor.getState().exporting) intensity.current = 1;
     intensity.current = Math.min(1, intensity.current + delta / 0.4);
-    scene.environmentIntensity = intensity.current;
+    scene.environmentIntensity =
+      intensity.current * (useEditor.getState().project.canvas.intensity ?? 1);
   });
   const night = environment === "night",
     sunset = environment === "sunset";
@@ -116,6 +117,18 @@ function Gizmo({ object }: { object: THREE.Group }) {
     const control = controls.current;
     if (!control) return;
     setHelperLayer(control);
+    control.traverse((child) => {
+      if (!(child instanceof THREE.Mesh || child instanceof THREE.Line)) return;
+      const axis = child.name.toLowerCase();
+      if (!["x", "y", "z"].includes(axis)) return;
+      const color = String(token(`semantic.color.viewport.gizmo-${axis}`));
+      const materials = Array.isArray(child.material)
+        ? child.material
+        : [child.material];
+      materials.forEach((m) => {
+        if ("color" in m && m.color instanceof THREE.Color) m.color.set(color);
+      });
+    });
     // three-stdlib keeps its picker raycaster private; it must see helper layer 1.
     const raycaster: unknown = Reflect.get(control, "raycaster");
     if (raycaster instanceof THREE.Raycaster) raycaster.layers.enable(1);
@@ -136,7 +149,7 @@ function Gizmo({ object }: { object: THREE.Group }) {
       size={0.75}
       translationSnap={snap ? 0.1 : null}
       rotationSnap={snap ? Math.PI / 12 : null}
-      scaleSnap={snap ? 0.1 : null}
+      scaleSnap={snap ? 0.05 : null}
       onMouseDown={() => {
         const s = useEditor.getState(),
           l = s.project.layers.find((l) => l.id === s.selectedId);
@@ -277,7 +290,11 @@ function ObjectBrackets({
 export function Scene() {
   const { gl, scene, camera: rawCamera, size } = useThree();
   const camera = rawCamera as THREE.PerspectiveCamera;
-  const transmission = useFBO(1, 1, { samples: 4 });
+  const transmission = useFBO(1, 1, {
+    samples: 0,
+    type: THREE.UnsignedByteType,
+    depthBuffer: true,
+  });
   const project = useEditor((s) => s.project),
     selectedId = useEditor((s) => s.selectedId),
     exporting = useEditor((s) => s.exporting),
@@ -312,6 +329,7 @@ export function Scene() {
     orbitPosition: camera.position.clone(),
     orbitTarget: new THREE.Vector3(),
     previousMode: project.view.mode,
+    orbitPending: true,
     smoothedBase: camera.position.clone(),
     smoothedTarget: new THREE.Vector3(),
     initialized: false,
@@ -337,14 +355,14 @@ export function Scene() {
     }),
     [gl, scene, camera, objects, transmission],
   );
-  const accent = cssColor("--color-accent");
+  const accent = String(token("semantic.color.viewport.selection-outline"));
   const selection = useMemo(() => {
     const h = new THREE.BoxHelper(new THREE.Object3D(), accent);
     h.layers.set(1);
     h.visible = false;
     return h;
   }, [accent]);
-  const frameColor = cssColor("--color-line-strong");
+  const frameColor = "#ffffff";
   const outlines = useMemo(() => new Map<string, THREE.BoxHelper>(), []);
   useEffect(() => {
     objects.forEach((object, id) => {
@@ -364,7 +382,6 @@ export function Scene() {
       outlines.clear();
     };
   }, [objectVersion, objects, outlines, frameColor, scene]);
-  const floor = useRef<THREE.Mesh>(null);
   const depthAxis = useMemo(() => {
     const geometry = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(),
@@ -429,6 +446,7 @@ export function Scene() {
       new THREE.LineBasicMaterial({
         color: frameColor,
         transparent: true,
+        opacity: 0.4,
         depthTest: false,
         depthWrite: false,
         toneMapped: false,
@@ -457,6 +475,8 @@ export function Scene() {
     orbit.enablePan = true;
     orbit.minDistance = 2;
     orbit.maxDistance = 150;
+    orbit.minPolarAngle = THREE.MathUtils.degToRad(5);
+    orbit.maxPolarAngle = THREE.MathUtils.degToRad(175);
     return () => orbit.dispose();
   }, [orbit]);
   useEffect(() => {
@@ -502,6 +522,7 @@ export function Scene() {
       state.cameraFrom = state.mix;
       state.elapsed = 0;
       if (mode === "orbit") {
+        state.orbitPending = true;
         const motion = evaluateCamera(p, phase);
         state.orbitPosition
           .copy(camera.position)
@@ -522,7 +543,10 @@ export function Scene() {
       : THREE.MathUtils.lerp(
           state.cameraFrom,
           goal,
-          expoOut((state.elapsed - 0.08) / 0.9),
+          expoOut(
+            state.elapsed /
+              (viewportNumber("camera.transition-duration") / 1000),
+          ),
         );
     const evaluated = evaluateCamera(p, phase);
     const artworkCorners: THREE.Vector3[] = [];
@@ -544,7 +568,7 @@ export function Scene() {
             state.intro,
           );
       state.layerMix.set(layer.id, mix);
-      if (layer.visible && mode === "explode") {
+      if (layer.visible && (mode !== "2d" || state.mix > 0.0001)) {
         // Fit a motion envelope, so automatic framing does not pump with phase.
         applyLayerPose(
           object,
@@ -565,7 +589,14 @@ export function Scene() {
           layer.motion.preset === "none"
             ? 0
             : ["sway", "spin"].includes(layer.motion.preset)
-              ? radius
+              ? radius *
+                Math.sin(
+                  THREE.MathUtils.degToRad(
+                    layer.motion.preset === "spin"
+                      ? 30
+                      : layer.motion.amplitude,
+                  ),
+                )
               : layer.motion.preset === "pulse"
                 ? (radius * layer.motion.amplitude) / 100
                 : layer.motion.amplitude / 100;
@@ -632,12 +663,7 @@ export function Scene() {
         if (outline.visible) outline.setFromObject(object);
       }
     });
-    const floorZ = THREE.MathUtils.lerp(
-      -0.08,
-      (-p.view.depth * 2) / 100 - 0.4,
-      state.mix,
-    );
-    if (floor.current) floor.current.position.z = floorZ;
+    const floorZ = viewportNumber("grid.plane-z") / 100;
     crosses.position.z = floorZ + 0.001;
     depthAxis.visible =
       useEditor.getState().depthPreview && !useEditor.getState().exporting;
@@ -646,29 +672,22 @@ export function Scene() {
       0.01,
       (((p.layers.length - 1) * p.view.depth) / 100) * state.mix,
     );
-    const fov = mode === "2d" ? 20 : 26;
-    camera.fov =
-      mode === "orbit" ? fov : THREE.MathUtils.lerp(20, 26, state.mix);
+    const front = viewportTokens.camera["view-2d"].$value,
+      exploded = viewportTokens.camera["view-explode"].$value;
+    camera.fov = THREE.MathUtils.lerp(front.fov, exploded.fov, state.mix);
     centerCameraOnFinder(camera, size, runtime.finder);
     camera.updateProjectionMatrix();
-    let distance =
-      frontDistance(p, camera.fov, size.height, runtime.finder) *
-      THREE.MathUtils.lerp(
-        1,
-        1.25 *
-          THREE.MathUtils.clamp(
-            1 + ((p.layers.length - 1) * p.view.depth) / 4000,
-            1,
-            1.5,
-          ),
-        state.mix,
-      );
-    const centerZ = (((p.layers.length - 1) * p.view.depth) / 200) * state.mix;
+    let distance = frontDistance(p, camera.fov, size.height, runtime.finder);
+    const centerZ =
+      p.layers.reduce(
+        (sum, l, i) => sum + ((i * p.view.depth + l.z) * state.mix) / 100,
+        0,
+      ) / p.layers.length;
     state.target.set(0, 0, centerZ);
-    const yaw = THREE.MathUtils.degToRad(-28) * state.mix,
-      pitch = THREE.MathUtils.degToRad(12) * state.mix;
-    if (mode === "explode" && artworkCorners.length)
-      distance = Math.max(
+    const yaw = THREE.MathUtils.degToRad(exploded.yaw) * state.mix,
+      pitch = THREE.MathUtils.degToRad(exploded.pitch) * state.mix;
+    if (artworkCorners.length)
+      distance = THREE.MathUtils.lerp(
         distance,
         fitFinderDistance(
           artworkCorners,
@@ -681,13 +700,31 @@ export function Scene() {
           camera.fov,
           size,
           runtime.finder,
+          { x: runtime.finder.width * 0.1, y: runtime.finder.height * 0.1 },
         ),
+        state.mix,
       );
+    const zoom = useEditor.getState().zoom;
+    if (zoom)
+      distance *= runtime.finder.height / p.canvas.height / (zoom / 100);
+    if (p.camera.motion === "dollyBreathe")
+      distance *=
+        1 +
+        (Math.sin(phase * Math.PI * 2 * (p.camera.cycles ?? 1)) *
+          p.camera.amount) /
+          100;
+    evaluated.position[2] =
+      p.camera.motion === "dollyBreathe" ? 0 : evaluated.position[2];
     state.base.set(
       distance * Math.sin(yaw) * Math.cos(pitch),
       distance * Math.sin(pitch),
       distance * Math.cos(yaw) * Math.cos(pitch) + centerZ,
     );
+    if (mode === "orbit" && state.orbitPending) {
+      state.orbitPosition.copy(state.base);
+      state.orbitTarget.copy(state.target);
+      if (state.elapsed >= 0.6 || settled) state.orbitPending = false;
+    }
     const orbiting = mode === "orbit";
     orbit.enabled =
       orbiting && !runtime.dragging && !useEditor.getState().exporting;
@@ -762,25 +799,14 @@ export function Scene() {
   const selected = objects.get(selectedId ?? "");
   return (
     <>
-      <color attach="background" args={["#17181a"]} />
-      <Lighting environment={project.canvas.environment} />
-      <primitive object={crosses} />
-      <primitive object={depthAxis} />
-      <Grid
-        ref={floor}
-        args={[100, 100]}
-        position={[0, 0, -0.08]}
-        rotation={[Math.PI / 2, 0, 0]}
-        cellSize={0.5}
-        sectionSize={2.5}
-        cellColor={"#222325"}
-        sectionColor={"#2e2f31"}
-        fadeDistance={90}
-        fadeStrength={1.5}
-        infiniteGrid
-        onUpdate={setHelperLayer}
-        side={THREE.DoubleSide}
+      <color
+        attach="background"
+        args={[String(token("semantic.color.viewport.bg"))]}
       />
+      <Lighting environment={project.canvas.environment} />
+
+      <primitive object={depthAxis} />
+      <WorkspaceGrid />
       {project.layers.map(
         (layer) =>
           (layer.kind === "object3d" || layer.kind === "type3d") && (
@@ -823,9 +849,10 @@ export function Scene() {
             id={(hoveredId ?? selectedId)!}
           />
         )}
-      {selected && selected.visible && !exporting && (
-        <Gizmo key={selectedId} object={selected} />
-      )}
+      {selected &&
+        selected.visible &&
+        !project.layers.find((l) => l.id === selectedId)?.locked &&
+        !exporting && <Gizmo key={selectedId} object={selected} />}
     </>
   );
 }
