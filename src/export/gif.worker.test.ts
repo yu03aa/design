@@ -2,9 +2,16 @@ import { afterEach, expect, it, vi } from "vitest";
 import { decompressFrames, parseGIF } from "gifuct-js";
 import type { WorkerRequest, WorkerResponse } from "./types";
 afterEach(() => vi.unstubAllGlobals());
-it.each(["global", "frame"] as const)(
-  "encodes decodable infinite-loop GIF with %s palette inside worker",
-  async (palette) => {
+it.each(
+  (["global", "frame"] as const).flatMap((palette) =>
+    (["none", "bayer", "floyd"] as const).map((ditherMode) => ({
+      palette,
+      ditherMode,
+    })),
+  ),
+)(
+  "encodes decodable infinite-loop GIF with $palette palette and $ditherMode dithering",
+  async ({ palette, ditherMode }) => {
     const responses: WorkerResponse[] = [];
     const scope = {
       postMessage: (m: WorkerResponse) => responses.push(m),
@@ -26,7 +33,8 @@ it.each(["global", "frame"] as const)(
         height: 6,
         fps: 15,
         colors: 32,
-        dither: false,
+        dither: ditherMode !== "none",
+        ditherMode,
         samples:
           palette === "global" ? new Uint8Array([...red, ...blue]) : undefined,
       },
@@ -34,12 +42,12 @@ it.each(["global", "frame"] as const)(
     scope.onmessage({ data: { type: "frame", pixels: red, index: 0 } });
     scope.onmessage({ data: { type: "frame", pixels: blue, index: 1 } });
     scope.onmessage({ data: { type: "finish" } });
-    expect(responses.map((r) => r.type)).toEqual([
-      "ready",
-      "frame",
-      "frame",
-      "done",
-    ]);
+    expect(
+      responses.filter((r) => r.type !== "stage").map((r) => r.type),
+    ).toEqual(["ready", "frame", "frame", "done"]);
+    expect(
+      responses.some((r) => r.type === "stage" && r.stage === "Encode"),
+    ).toBe(true);
     const result = responses.at(-1);
     if (result?.type !== "done") throw new Error("No GIF");
     const gif = parseGIF(new Uint8Array(result.bytes).buffer),

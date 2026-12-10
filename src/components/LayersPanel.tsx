@@ -1,27 +1,48 @@
 import { useEffect, useRef, useState } from "react";
 import { useEditor } from "../store/editor";
-import { ColorField, SelectField } from "./fields";
+import { ColorField, SelectField, NumberField } from "./fields";
 import { addImage } from "./files";
-import type { LayerKind } from "../model/project";
-const symbols: Record<LayerKind, string> = {
-  background: "▧",
-  text: "T",
-  shape: "◩",
-  image: "▧",
-  marks: "⌗",
-  object3d: "◉",
-  type3d: "Aa",
-};
+import { markKinds, objectKinds, type LayerKind } from "../model/project";
+import { Icon, kindIcon } from "./Icon";
 export function LayersPanel() {
   const p = useEditor((s) => s.project),
     selected = useEditor((s) => s.selectedId),
+    selectedIds = useEditor((s) => s.selectedIds),
     hovered = useEditor((s) => s.hoveredId),
     source = useEditor((s) => s.hoverSource),
     storage = useEditor((s) => s.storageMessage);
   const [rename, setRename] = useState<string | null>(null),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [dropTarget, setDropTarget] = useState<string | null>(null),
+    [dragging, setDragging] = useState<string | null>(null);
+  const renameOriginal = useRef("");
+  const addMenu = useRef<HTMLDetailsElement>(null);
+  const add = (kind: LayerKind, sub?: string) => {
+    if (kind === "image") file.current?.click();
+    else {
+      const id = useEditor.getState().add(kind);
+      if (id && kind === "text")
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLTextAreaElement>(".inspector textarea")
+            ?.focus(),
+        );
+      if (id && sub)
+        useEditor.getState().updateLayer(id, (l) => {
+          if (l.kind === "shape") l.shape = sub as typeof l.shape;
+          if (l.kind === "marks") l.mark = sub as typeof l.mark;
+          if (l.kind === "object3d") l.object = sub as typeof l.object;
+        });
+    }
+    if (addMenu.current) addMenu.current.open = false;
+  };
   const file = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const handler = () => file.current?.click();
+    window.addEventListener("strata:import", handler);
+    return () => window.removeEventListener("strata:import", handler);
+  }, []);
   useEffect(() => {
     if (hovered && source === "viewport")
       list.current
@@ -34,57 +55,126 @@ export function LayersPanel() {
         <h2>
           Layers <small>{String(p.layers.length).padStart(2, "0")}</small>
         </h2>
-        <select
-          aria-label="レイヤーを追加"
-          value=""
-          onChange={(e) => {
-            const kind = e.target.value as LayerKind;
-            if (kind === "image") file.current?.click();
-            else useEditor.getState().add(kind);
-          }}
-        >
-          <option value="" disabled>
-            ＋ Add
-          </option>
-          {(
-            ["text", "shape", "image", "marks", "object3d", "type3d"] as const
-          ).map((k) => (
-            <option key={k} value={k}>
-              {k}
-            </option>
-          ))}
-        </select>
+        <details className="add-menu" ref={addMenu}>
+          <summary aria-label="Add layer">
+            <Icon name="plus" />
+          </summary>
+          <div className="menu" role="menu">
+            <button role="menuitem" onClick={() => add("text")}>
+              <Icon name="text" />
+              Text
+            </button>
+            <details>
+              <summary>
+                Shape <Icon name="chevron-right" />
+              </summary>
+              <div className="submenu">
+                {["rectangle", "ellipse", "line", "polygon", "star"].map(
+                  (k) => (
+                    <button
+                      key={k}
+                      role="menuitem"
+                      onClick={() => add("shape", k)}
+                    >
+                      {k.replace(/^./, (c) => c.toUpperCase())}
+                    </button>
+                  ),
+                )}
+              </div>
+            </details>
+            <button role="menuitem" onClick={() => add("image")}>
+              <Icon name="image" />
+              Image…
+            </button>
+            <details>
+              <summary>
+                Marks <Icon name="chevron-right" />
+              </summary>
+              <div className="submenu">
+                {markKinds.map((k) => (
+                  <button
+                    key={k}
+                    role="menuitem"
+                    onClick={() => add("marks", k)}
+                  >
+                    {k
+                      .replace(/([A-Z])/g, " $1")
+                      .replace(/^./, (c) => c.toUpperCase())}
+                  </button>
+                ))}
+              </div>
+            </details>
+            <details>
+              <summary>
+                3D Object <Icon name="chevron-right" />
+              </summary>
+              <div className="submenu">
+                {objectKinds.map((k) => (
+                  <button
+                    key={k}
+                    role="menuitem"
+                    onClick={() => add("object3d", k)}
+                  >
+                    {k.replace(/^./, (c) => c.toUpperCase())}
+                  </button>
+                ))}
+              </div>
+            </details>
+            <button role="menuitem" onClick={() => add("type3d")}>
+              <Icon name="type3d" />
+              3D Type
+            </button>
+          </div>
+        </details>
       </div>
       <div className="layer-tools">
         <button
           onClick={() => useEditor.getState().duplicate()}
           disabled={!selected}
         >
-          複製 ⌘D
+          Duplicate ⌘D
         </button>
         <button
           onClick={() => useEditor.getState().remove()}
           disabled={!selected}
         >
-          削除 ⌫
+          Delete ⌫
         </button>
       </div>
-      <div className="layer-list" ref={list}>
+      <div
+        className="layer-list"
+        ref={list}
+        role="listbox"
+        aria-label="Layers"
+        aria-multiselectable="true"
+      >
         {[...p.layers].reverse().map((l, row) => (
           <div
             key={l.id}
             data-layer-id={l.id}
+            role="option"
+            aria-selected={selectedIds.includes(l.id)}
             onMouseEnter={() => useEditor.getState().hover(l.id, "panel")}
             onMouseLeave={() => useEditor.getState().hover(null, "panel")}
-            className={`layer-row ${hovered === l.id ? "hovered" : ""} ${selected === l.id ? "selected" : ""} ${!l.visible ? "muted" : ""}`}
+            className={`layer-row ${selectedIds.includes(l.id) && selected !== l.id ? "multi" : ""} ${l.locked ? "locked" : ""} ${dragging === l.id ? "dragging" : ""} ${dropTarget === l.id ? "drop-target" : ""} ${hovered === l.id ? "hovered" : ""} ${selected === l.id ? "selected" : ""} ${!l.visible ? "muted" : ""}`}
             draggable={!l.locked}
             onDragStart={(e) => {
+              setDragging(l.id);
               e.dataTransfer.setData("application/strata-layer", l.id);
               e.dataTransfer.effectAllowed = "move";
             }}
-            onDragOver={(e) => e.preventDefault()}
+            onDragEnd={() => {
+              setDragging(null);
+              setDropTarget(null);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (l.kind !== "background") setDropTarget(l.id);
+            }}
             onDrop={(e) => {
               e.preventDefault();
+              setDropTarget(null);
+              setDragging(null);
               const id = e.dataTransfer.getData("application/strata-layer");
               if (id) useEditor.getState().move(id, p.layers.length - 1 - row);
             }}
@@ -94,22 +184,31 @@ export function LayersPanel() {
               tabIndex={0}
               className="layer-main"
               onKeyDown={(e) => {
+                if (e.key === "F2" && !l.locked) {
+                  renameOriginal.current = l.name;
+                  setRename(l.id);
+                }
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
+                  e.stopPropagation();
                   useEditor.getState().select(l.id);
                 }
               }}
-              onClick={() => useEditor.getState().select(l.id)}
-              title={l.locked ? "ロック中" : l.name}
+              onClick={(e) =>
+                useEditor
+                  .getState()
+                  .select(l.id, e.shiftKey || e.metaKey || e.ctrlKey)
+              }
+              title={l.locked ? "Locked" : l.name}
             >
               <span className={`layer-thumb kind-${l.kind}`}>
-                {symbols[l.kind]}
+                <Icon name={kindIcon[l.kind]} />
               </span>
               <span className="layer-info">
                 {rename === l.id ? (
                   <input
                     autoFocus
-                    aria-label="レイヤー名"
+                    aria-label="Layer name"
                     value={l.name}
                     onFocus={() => useEditor.getState().begin()}
                     onClick={(e) => e.stopPropagation()}
@@ -119,17 +218,29 @@ export function LayersPanel() {
                       })
                     }
                     onBlur={() => {
+                      if (!l.name.trim())
+                        useEditor.getState().updateLayer(l.id, (v) => {
+                          v.name = renameOriginal.current;
+                        });
                       setRename(null);
                       useEditor.getState().commit();
                     }}
                     onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        e.stopPropagation();
+                        useEditor.getState().rollback();
+                        setRename(null);
+                      }
                       if (e.key === "Enter") e.currentTarget.blur();
                     }}
                   />
                 ) : (
                   <span
                     onDoubleClick={() => {
-                      if (!l.locked) setRename(l.id);
+                      if (!l.locked) {
+                        renameOriginal.current = l.name;
+                        setRename(l.id);
+                      }
                     }}
                   >
                     {l.name}
@@ -145,33 +256,42 @@ export function LayersPanel() {
             </div>
             <button
               className="icon-button"
-              aria-label={`${l.name} ${l.visible ? "非表示" : "表示"}`}
-              title="表示 H"
+              aria-label={`${l.visible ? "Hide" : "Show"} ${l.name}`}
+              title="Visibility (H)"
+              disabled={l.kind === "background"}
               onClick={() => useEditor.getState().toggleVisible(l.id)}
             >
-              {l.visible ? "◉" : "○"}
+              <Icon name={l.visible ? "eye" : "eye-off"} />
             </button>
             <button
               className="icon-button"
-              aria-label={`${l.name} ロック切替`}
-              title="ロック L"
+              aria-label={`Toggle lock ${l.name}`}
+              title="Lock (L)"
               disabled={l.kind === "background"}
               onClick={() => useEditor.getState().toggleLock(l.id)}
             >
-              {l.locked ? "▣" : "·"}
+              <Icon name={l.locked ? "lock" : "unlock"} />
             </button>
           </div>
         ))}
+        {p.layers.length === 1 && (
+          <div className="empty-note">
+            <Icon name="plus" />
+            <h2>No layers yet</h2>
+            <p>Add one with +, or drop an image.</p>
+          </div>
+        )}
       </div>
       <div className="canvas-settings">
         <h3>Canvas</h3>
         <SelectField
-          label="Aspect"
+          label="Ratio"
           value={p.canvas.aspect}
           options={["4:5", "1:1", "9:16", "16:9", "3:4"]}
           onChange={(aspect) =>
             useEditor.getState().edit((p) => {
               const [w, h] = aspect.split(":").map(Number);
+              p.canvas.width = aspect === "16:9" ? 1920 : 1080;
               p.canvas.aspect = aspect as typeof p.canvas.aspect;
               p.canvas.height = Math.round((p.canvas.width * h) / w);
             })
@@ -187,7 +307,7 @@ export function LayersPanel() {
           }
         />
         <SelectField
-          label="Environment"
+          label="Light"
           value={p.canvas.environment}
           options={["studio", "sunset", "night"]}
           onChange={(v) =>
@@ -196,9 +316,19 @@ export function LayersPanel() {
             })
           }
         />
-        <p className="save-status">
-          {storage || "自動保存 / このブラウザー内"}
-        </p>
+        <NumberField
+          label="Intensity"
+          value={p.canvas.intensity ?? 1}
+          min={0}
+          max={2}
+          step={0.1}
+          onChange={(intensity) =>
+            useEditor.getState().edit((p) => {
+              p.canvas.intensity = intensity;
+            })
+          }
+        />
+        <p className="save-status">{storage || "Saved locally"}</p>
         {error && (
           <p role="alert" className="error">
             {error}

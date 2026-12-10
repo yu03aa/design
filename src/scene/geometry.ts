@@ -51,8 +51,18 @@ export function objectGeometry(
         12,
         40,
       ).scale(1, 1, d / w);
-    case "ring":
-      return new THREE.TorusGeometry(0.43, 0.07, 16, 72).scale(w, h, d * 5);
+    case "ring": {
+      const inner = Math.min(
+        w - 0.01,
+        (l.innerDiameter ?? l.width * 0.86) / 100,
+      );
+      const tube = (w - inner) / 4;
+      return new THREE.TorusGeometry((w + inner) / 4, tube, 24, 96).scale(
+        1,
+        h / w,
+        d / (tube * 2),
+      );
+    }
   }
 }
 interface Vertex {
@@ -155,11 +165,22 @@ export function textGeometries(
   geometry.computeBoundingBox();
   geometry.center();
   geometry.computeBoundingBox();
+  if (l.capHeight) {
+    const height = geometry.boundingBox!.max.y - geometry.boundingBox!.min.y;
+    geometry.scale(1, l.capHeight / 100 / Math.max(0.001, height), 1);
+  }
   if (l.maxWidth) {
     const width = geometry.boundingBox!.max.x - geometry.boundingBox!.min.x;
     const available = Math.max(
       0.1,
-      (l.maxWidth - Math.abs(l.sliceOffset) * 4) / 100,
+      (l.maxWidth -
+        Math.max(
+          Math.abs(l.sliceOffset) * 4,
+          ...(l.sliceOffsets ?? []).map(Math.abs),
+        ) *
+          2 -
+        (l.motion.preset === "wave" ? Math.abs(l.motion.amplitude) * 2 : 0)) /
+        100,
     );
     if (width > available) geometry.scale(available / width, 1, 1);
   }
@@ -181,9 +202,11 @@ export function textGeometries(
     const push = (v: Vertex) => {
       ps.push(
         v.p.x +
-          (l.slicePattern === "staggered"
-            ? (Math.sin(s * 1.7) * l.sliceOffset) / 100
-            : ((s % 2 ? 1 : -1) * l.sliceOffset) / 200),
+          (l.sliceOffsets
+            ? (l.sliceOffsets[s] ?? 0) / 100
+            : l.slicePattern === "staggered"
+              ? (Math.sin(s * 1.7) * l.sliceOffset) / 100
+              : ((s % 2 ? 1 : -1) * l.sliceOffset) / 200),
         v.p.y + ((s - (l.slices - 1) / 2) * l.sliceGap) / 100,
         v.p.z,
       );

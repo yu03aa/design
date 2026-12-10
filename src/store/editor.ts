@@ -1,3 +1,4 @@
+import { sceneBridge } from "../scene/bridge";
 import { create } from "zustand";
 import {
   cloneProject,
@@ -16,6 +17,7 @@ export type TransformMode = "translate" | "rotate" | "scale";
 interface EditorState {
   project: Project;
   selectedId: string | null;
+  selectedIds: string[];
   hoveredId: string | null;
   hoverSource: "viewport" | "panel";
   hoverPoint: [number, number];
@@ -31,9 +33,12 @@ interface EditorState {
   transaction: Project | null;
   transformMode: TransformMode;
   snap: boolean;
+  grid: boolean;
+  zoom: number | null;
   exporting: boolean;
   storageMessage: string;
-  select: (id: string | null) => void;
+  loadingImage: boolean;
+  select: (id: string | null, additive?: boolean) => void;
   edit: (recipe: (project: Project) => void) => void;
   updateLayer: (id: string, recipe: (layer: Layer) => void) => void;
   begin: () => void;
@@ -61,6 +66,7 @@ function normalize(p: Project) {
 export const useEditor = create<EditorState>((set, get) => ({
   project: explodePoster(),
   selectedId: null,
+  selectedIds: [],
   hoveredId: null,
   hoverSource: "viewport",
   hoverPoint: [0, 0],
@@ -74,12 +80,23 @@ export const useEditor = create<EditorState>((set, get) => ({
   transaction: null,
   transformMode: "translate",
   snap: false,
+  grid: true,
+  zoom: null,
   exporting: false,
   storageMessage: "",
-  select: (id) => {
+  loadingImage: false,
+  select: (id, additive = false) => {
     if (get().exporting) return;
     const l = get().project.layers.find((l) => l.id === id);
-    set({ selectedId: l && !l.locked && l.visible ? id : null });
+    const ids =
+      l && id
+        ? additive
+          ? get().selectedIds.includes(id)
+            ? get().selectedIds.filter((v) => v !== id)
+            : [...get().selectedIds, id]
+          : [id]
+        : [];
+    set({ selectedId: ids.at(-1) ?? null, selectedIds: ids });
   },
   edit: (recipe) => {
     const s = get();
@@ -98,7 +115,12 @@ export const useEditor = create<EditorState>((set, get) => ({
   updateLayer: (id, recipe) =>
     get().edit((p) => {
       const l = p.layers.find((l) => l.id === id);
-      if (l && !l.locked) recipe(l);
+      if (l && !l.locked) {
+        const ids = get().selectedIds.includes(id) ? get().selectedIds : [id];
+        p.layers.forEach((v) => {
+          if (ids.includes(v.id) && !v.locked) recipe(v);
+        });
+      }
     }),
   begin: () => {
     if (!get().transaction && !get().exporting)
@@ -128,6 +150,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         past: s.past.slice(0, -1),
         future: [s.project, ...s.future],
         selectedId: null,
+        selectedIds: [],
       });
   },
   redo: () => {
@@ -140,6 +163,7 @@ export const useEditor = create<EditorState>((set, get) => ({
         past: [...s.past, s.project],
         future: s.future.slice(1),
         selectedId: null,
+        selectedIds: [],
       });
   },
   add: (kind) => {
@@ -148,9 +172,14 @@ export const useEditor = create<EditorState>((set, get) => ({
       return;
     const l = makeLayer(kind);
     s.edit((p) => {
-      p.layers.push(l);
+      const selectedIndex = p.layers.findIndex((v) => v.id === s.selectedId);
+      p.layers.splice(
+        selectedIndex < 0 ? p.layers.length : selectedIndex + 1,
+        0,
+        l,
+      );
     });
-    set({ selectedId: l.id });
+    set({ selectedId: l.id, selectedIds: [l.id] });
     return l.id;
   },
   duplicate: () => {
@@ -165,7 +194,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     s.edit((p) => {
       p.layers.splice(p.layers.findIndex((v) => v.id === l.id) + 1, 0, copy);
     });
-    set({ selectedId: copy.id });
+    set({ selectedId: copy.id, selectedIds: [copy.id] });
   },
   remove: () => {
     const s = get();
@@ -174,19 +203,18 @@ export const useEditor = create<EditorState>((set, get) => ({
     s.edit((p) => {
       p.layers = p.layers.filter((v) => v.id !== l.id);
     });
-    set({ selectedId: null });
+    set({ selectedId: null, selectedIds: [] });
   },
   toggleVisible: (id) =>
     get().edit((p) => {
       const l = p.layers.find((l) => l.id === id);
-      if (l) l.visible = !l.visible;
+      if (l && l.kind !== "background") l.visible = !l.visible;
     }),
   toggleLock: (id) => {
     get().edit((p) => {
       const l = p.layers.find((l) => l.id === id);
       if (l && l.kind !== "background") l.locked = !l.locked;
     });
-    if (get().selectedId === id) set({ selectedId: null });
   },
   move: (id, index) =>
     get().edit((p) => {
@@ -197,10 +225,13 @@ export const useEditor = create<EditorState>((set, get) => ({
     }),
   load: (project) => {
     if (get().exporting) return;
+    sceneBridge.current?.pending.clear();
+    sceneBridge.current?.errors.clear();
     get().commit();
     get().edit((p) => Object.assign(p, cloneProject(project)));
     set({
       selectedId: null,
+      selectedIds: [],
       hoveredId: null,
       loadRevision: get().loadRevision + 1,
     });
@@ -215,7 +246,7 @@ export function startAutosave(): () => void {
   } catch {
     useEditor.setState({
       storageMessage:
-        "保存データを復元できなかったため、初期テンプレートを開きました。",
+        "Could not restore the saved project. Open a JSON backup.",
     });
   }
   let timer: ReturnType<typeof setTimeout>;
@@ -225,18 +256,18 @@ export function startAutosave(): () => void {
         STORAGE_KEY,
         serializeProject(useEditor.getState().project),
       );
-      useEditor.setState({ storageMessage: "ローカルに保存済み" });
+      useEditor.setState({ storageMessage: "Saved" });
     } catch {
       useEditor.setState({
-        storageMessage:
-          "自動保存できません。JSONでプロジェクトを保存してください。",
+        storageMessage: "Save failed. Save a JSON backup.",
       });
     }
   };
   const unsubscribe = useEditor.subscribe((s, prev) => {
     if (s.project !== prev.project) {
       clearTimeout(timer);
-      timer = setTimeout(save, 700);
+      useEditor.setState({ storageMessage: "Saving…" });
+      timer = setTimeout(save, 800);
     }
   });
   window.addEventListener("pagehide", save);

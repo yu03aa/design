@@ -1,3 +1,4 @@
+import { copy } from "../ui/copy";
 import { z } from "zod";
 
 export const PROJECT_VERSION = 1;
@@ -70,6 +71,8 @@ export const materialSchema = z.object({
   emissiveIntensity: finite.min(0).max(10),
   tintColor: color.optional(),
   autoThickness: z.boolean().optional(),
+  envIntensity: finite.min(0).max(3).optional(),
+  grain: finite.min(0).max(1).optional(),
 });
 const base = z.object({
   id: z.string().min(1).max(100),
@@ -90,7 +93,7 @@ const base = z.object({
   blend: z.enum(["normal", "add", "multiply"]),
   motion: z.object({
     preset: z.enum(motionPresets),
-    amplitude: finite.min(0).max(1000),
+    amplitude: finite.min(-1000).max(1000),
     cycles: z.number().int().min(1).max(20),
     phase: finite.min(0).max(1),
     axis: z.enum(["x", "y", "z"]),
@@ -139,11 +142,20 @@ export const layerSchema = z.discriminatedUnion("kind", [
     mark: z.enum(markKinds),
     color,
     spacing: finite.min(4).max(1000),
-    lineWidth: finite.min(0.1).max(20),
+    lineWidth: finite.min(0.1).max(64),
     label: z.string().max(1000),
     majorColor: color.optional(),
     cornerArm: finite.min(1).max(200).optional(),
     registrationSize: finite.min(1).max(100).optional(),
+    style: z
+      .enum(["lines", "dots", "hatch", "cross", "crossTicks", "circleTicks"])
+      .optional(),
+    angle: finite.optional(),
+    gap: finite.min(0).max(500).optional(),
+    fontSize: finite.min(1).max(1000).optional(),
+    tracking: finite.optional(),
+    fontFamily: z.string().max(200).optional(),
+    seed: z.number().int().optional(),
     ringRadii: z.array(finite.min(1).max(2000)).max(8).optional(),
   }),
   base.extend({
@@ -151,14 +163,14 @@ export const layerSchema = z.discriminatedUnion("kind", [
     ...plane,
     src: z
       .string()
-      .max(20_000_000)
+      .max(30_000_000)
       .refine(
         (s) => s === "" || /^data:image\/(png|jpeg|webp|gif);base64,/.test(s),
-        "画像は PNG/JPEG/WebP/GIF の DataURL が必要です",
+        copy.imageData,
       ),
     depthMap: z
       .string()
-      .max(20_000_000)
+      .max(30_000_000)
       .refine(
         (s) => s === "" || /^data:image\/(png|jpeg|webp);base64,/.test(s),
       ),
@@ -172,12 +184,14 @@ export const layerSchema = z.discriminatedUnion("kind", [
     width: dimension,
     height: dimension,
     depth: dimension,
+    innerDiameter: dimension.optional(),
     material: materialSchema,
   }),
   base.extend({
     kind: z.literal("type3d"),
     text: z.string().max(100),
     fontSize: finite.min(1).max(1000),
+    capHeight: dimension.optional(),
     extrusion: finite.min(1).max(500),
     bevel: finite.min(0).max(20),
     slices: z.number().int().min(1).max(24),
@@ -187,6 +201,7 @@ export const layerSchema = z.discriminatedUnion("kind", [
     tintColor: color.optional(),
     slicePattern: z.enum(["alternating", "staggered"]).optional(),
     sliceWave: z.boolean().optional(),
+    sliceOffsets: z.array(finite.min(-100).max(100)).max(24).optional(),
     maxWidth: dimension.optional(),
     material: materialSchema,
   }),
@@ -200,6 +215,7 @@ export const projectSchema = z
       width: dimension,
       height: dimension,
       color,
+      intensity: finite.min(0).max(2).optional(),
       environment: z.enum(["studio", "sunset", "night"]),
     }),
     loop: z.object({
@@ -208,28 +224,31 @@ export const projectSchema = z
     }),
     view: z.object({
       mode: z.enum(["2d", "explode", "orbit"]),
-      depth: finite.min(0).max(200),
+      depth: finite.min(0).max(240),
       breathe: finite.min(0).max(0.5),
+      breatheAmplitude: finite.min(0).max(120).optional(),
+      breatheCycles: z.number().int().min(1).max(8).optional(),
     }),
     camera: z.object({
       motion: z.enum(cameraMotions),
-      amount: finite.min(0).max(100),
+      amount: finite.min(0).max(400),
+      cycles: z.number().int().min(1).max(8).optional(),
     }),
     layers: z.array(layerSchema).min(1).max(100),
   })
   .superRefine((p, ctx) => {
     if (new Set(p.layers.map((l) => l.id)).size !== p.layers.length)
-      ctx.addIssue({ code: "custom", message: "レイヤー ID が重複しています" });
+      ctx.addIssue({ code: "custom", message: copy.duplicateIds });
     if (
       p.layers[0]?.kind !== "background" ||
       p.layers.filter((l) => l.kind === "background").length !== 1
     )
-      ctx.addIssue({ code: "custom", message: "最背面には背景が1つ必要です" });
+      ctx.addIssue({ code: "custom", message: copy.backgroundRequired });
     const [w, h] = p.canvas.aspect.split(":").map(Number);
     if (Math.abs(p.canvas.width / p.canvas.height - w / h) > 0.002)
       ctx.addIssue({
         code: "custom",
-        message: "キャンバス寸法とアスペクト比が一致しません",
+        message: copy.ratioMismatch,
       });
   });
 export type Layer = z.infer<typeof layerSchema>;
@@ -246,16 +265,27 @@ export function materialPreset(
 ): MaterialSettings {
   return {
     preset,
-    color: preset === "clay" ? "#c9b7a3" : "#ffffff",
-    roughness: preset === "glass" ? 0.03 : preset === "chrome" ? 0.12 : 0.75,
+    color:
+      preset === "clay"
+        ? "#c9a892"
+        : preset === "chrome"
+          ? "#d8d8d8"
+          : preset === "matte"
+            ? "#8c8c8c"
+            : preset === "emissive"
+              ? "#ff4a1c"
+              : "#ffffff",
+    roughness: preset === "glass" ? 0.04 : preset === "chrome" ? 0.08 : 0.8,
     metalness: preset === "chrome" ? 1 : 0,
     transmission: preset === "glass" ? 1 : 0,
     ior: 1.5,
-    thickness: 0.8,
-    dispersion: 0.25,
+    thickness: 1.2,
+    dispersion: 0.4,
+    envIntensity: 1.2,
+    grain: 0.3,
     emissiveIntensity: preset === "emissive" ? 2 : 0,
     ...(preset === "glass"
-      ? { tintColor: "#dff1ff", autoThickness: true }
+      ? { tintColor: "#ffffff", autoThickness: false }
       : {}),
   };
 }
@@ -363,12 +393,11 @@ export function makeLayer(kind: LayerKind): Layer {
   }
 }
 export function parseProject(json: string): Project {
-  if (json.length > 45_000_000)
-    throw new Error("プロジェクトが大きすぎます（45MBまで）");
+  if (json.length > 45_000_000) throw new Error(copy.projectLarge);
   const result = projectSchema.safeParse(JSON.parse(json));
   if (!result.success)
     throw new Error(
-      `プロジェクトを読み込めません: ${result.error.issues
+      `${copy.projectFailed}: ${result.error.issues
         .slice(0, 3)
         .map((i) => `${i.path.join(".")}: ${i.message}`)
         .join(" / ")}`,

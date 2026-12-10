@@ -11,9 +11,10 @@ const { chromium } = await import(
     ? pathToFileURL(process.env.STRATA_PLAYWRIGHT).href
     : "playwright"
 );
-const out = new URL("./artifacts/T004/", import.meta.url);
+const out = new URL("./artifacts/T005/", import.meta.url);
+const appURL = process.env.STRATA_URL ?? "http://localhost:5173";
 await mkdir(out, { recursive: true });
-const report = { checks: [], errors: [], exports: [] };
+const report = { checks: [], errors: [], warnings: [], exports: [] };
 let browser;
 try {
   browser = await chromium.launch({
@@ -21,27 +22,54 @@ try {
     ...(process.env.STRATA_CHROMIUM
       ? { executablePath: process.env.STRATA_CHROMIUM }
       : {}),
-    args: [
-      "--enable-webgl",
-      "--use-angle=swiftshader",
-      "--enable-unsafe-swiftshader",
-    ],
+    args:
+      process.env.STRATA_GPU === "1"
+        ? ["--enable-webgl"]
+        : [
+            "--enable-webgl",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+          ],
   });
   const page = await browser.newPage({
     viewport: { width: 1440, height: 900 },
+    baseURL: appURL,
   });
   page.setDefaultTimeout(180000);
   page.on("pageerror", (e) => report.errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") report.errors.push(m.text());
+    if (m.type() === "warning") report.warnings.push(m.text());
   });
-  await page.goto(process.env.STRATA_URL ?? "http://localhost:5173");
-  await page.waitForFunction(() => window.__strata?.getState().ready);
+  await page.goto(appURL);
+  await page.waitForFunction(() => window.__strata?.getState().ready, null, {
+    timeout: 15000,
+  });
+  await page.keyboard.press("Escape");
+  const layout = await page.evaluate(() =>
+    Object.fromEntries(
+      [".topbar", ".layers-panel", ".inspector", ".timeline", ".viewport"].map(
+        (selector) => {
+          const r = document.querySelector(selector).getBoundingClientRect();
+          return [selector, { width: r.width, height: r.height }];
+        },
+      ),
+    ),
+  );
+  assert.equal(layout[".topbar"].height, 48);
+  assert.equal(layout[".layers-panel"].width, 272);
+  assert.equal(layout[".inspector"].width, 304);
+  assert.equal(layout[".timeline"].height, 168);
+  assert.deepEqual(layout[".viewport"], { width: 864, height: 684 });
+  report.checks.push("Plate layout 48 / 272 / 304 / 168; viewport 864 × 684");
   assert.equal(
     await page.evaluate(() => window.__strata.getState().playing),
     true,
   );
-  assert.equal((await page.request.get("/favicon.svg")).status(), 200);
+  assert.equal(
+    (await page.request.get(new URL("/favicon.svg", appURL).href)).status(),
+    200,
+  );
   report.checks.push("startup autoplay; favicon HTTP 200");
   const exportBytes = async (kind, opts) => {
     const before = await page.evaluate(() => window.__strata.getState());
@@ -112,6 +140,23 @@ try {
       await page.screenshot({
         path: new URL(`${id}-${mode}-preview.png`, out).pathname,
       });
+      if (mode === "2d") {
+        await page.evaluate(() => window.__strata.debugTransmission(true));
+        await page.waitForTimeout(1200);
+        await page.screenshot({
+          path: new URL(`${id}-transmission-debug.png`, out).pathname,
+        });
+        const diagnostic = await page.evaluate(
+          () => window.__strata.getState().transmission,
+        );
+        report.checks.push(`${id} transmission: ${JSON.stringify(diagnostic)}`);
+        if (id === "calibration")
+          assert.ok(
+            diagnostic.max > 3 && !diagnostic.empty,
+            "Calibration transmission buffer is black or empty",
+          );
+        await page.evaluate(() => window.__strata.debugTransmission(false));
+      }
       const png = await exportBytes("exportPNG", { width: 800 });
       assert.equal(png.type, "image/png");
       await writeFile(new URL(`${id}-${mode}.png`, out), png.bytes);
@@ -167,7 +212,12 @@ try {
         frames = decompressFrames(parsed, true);
       assert.equal(frames.length, 45);
       assert.equal(parsed.lsd.width, 800);
-      assert.equal(parsed.lsd.height, 1000);
+      const canvas = (await page.evaluate(() => window.__strata.getState()))
+        .project.canvas;
+      assert.equal(
+        parsed.lsd.height,
+        Math.ceil((800 * canvas.height) / canvas.width),
+      );
       assert.equal(
         frames.reduce((n, f) => n + f.delay, 0),
         3000,

@@ -5,11 +5,12 @@ import {
   applyLayerPose,
   cropCamera,
   frontDistance,
+  fitFinderDistance,
   centerCameraOnFinder,
   setHelperLayer,
 } from "./sceneMath";
 import { getFinderRect } from "../scene/finder";
-it("reserves the R00 asymmetric safe area for all ratios", () => {
+it("centers the v1 exact-aspect finder within its 64%/72% envelope", () => {
   for (const [width, height] of [
     [700, 650],
     [860, 750],
@@ -28,6 +29,7 @@ it("applies the document Z formula deterministically at arbitrary phases", () =>
   const p = explodePoster(),
     layer = p.layers[6],
     object = new THREE.Group();
+  p.view.breatheAmplitude = 0;
   layer.motion.preset = "none";
   layer.z = 35;
   layer.transform.position[2] = 12;
@@ -157,3 +159,50 @@ it("fits deep artwork corners with a 24px finder inset", async () => {
     }
   }
 });
+
+it.each([0.8, 16 / 9, 3 / 4])(
+  "fits an 80%% projected envelope for ratio %s",
+  (aspect) => {
+    const size = { width: 864, height: 684 },
+      finder = getFinderRect(size.width, size.height, aspect);
+    const points = [-5, 5].flatMap((x) =>
+      [-4, 4].flatMap((y) => [0, 8].map((z) => new THREE.Vector3(x, y, z))),
+    );
+    const target = new THREE.Vector3(0, 0, 4),
+      direction = new THREE.Vector3(-0.6, 0.24, 0.8).normalize();
+    const distance = fitFinderDistance(
+      points,
+      target,
+      direction,
+      24,
+      size,
+      finder,
+      { x: finder.width * 0.1, y: finder.height * 0.1 },
+    );
+    const camera = new THREE.PerspectiveCamera(
+      24,
+      size.width / size.height,
+      0.05,
+      500,
+    );
+    centerCameraOnFinder(camera, size, finder);
+    camera.position.copy(target).addScaledVector(direction, distance);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    const projected = points.map((p) => p.clone().project(camera));
+    const width =
+      ((Math.max(...projected.map((p) => p.x)) -
+        Math.min(...projected.map((p) => p.x))) *
+        size.width) /
+      2 /
+      finder.width;
+    const height =
+      ((Math.max(...projected.map((p) => p.y)) -
+        Math.min(...projected.map((p) => p.y))) *
+        size.height) /
+      2 /
+      finder.height;
+    expect(Math.max(width, height)).toBeGreaterThan(0.74);
+    expect(Math.max(width, height)).toBeLessThanOrEqual(0.800001);
+  },
+);
