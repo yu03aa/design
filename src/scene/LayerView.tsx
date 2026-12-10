@@ -1,3 +1,4 @@
+import { copy } from "../ui/copy";
 import {
   useContext,
   useEffect,
@@ -7,6 +8,7 @@ import {
   useState,
 } from "react";
 import { MeshTransmissionMaterial } from "@react-three/drei";
+import { fontLoadQuery } from "./fonts";
 import { TransmissionBuffer } from "./transmission";
 import * as THREE from "three";
 import type { Layer, Project } from "../model/project";
@@ -19,7 +21,7 @@ import {
 } from "./textures";
 import { objectGeometry, textGeometries } from "./geometry";
 import { sceneBridge } from "./bridge";
-import { cssColor } from "../styles/tokens";
+import { token } from "../styles/tokens";
 function useImage(src: string, id: string) {
   const [texture, setTexture] = useState<THREE.Texture | null>(null);
   useEffect(() => {
@@ -42,7 +44,7 @@ function useImage(src: string, id: string) {
     image.onerror = () => {
       if (!live) return;
       runtime?.pending.delete(id);
-      runtime?.errors.set(id, "画像を読み込めません");
+      runtime?.errors.set(id, copy.imageFailed);
     };
     image.src = src;
     return () => {
@@ -112,7 +114,10 @@ function ImagePlane({ layer }: { layer: Extract<Layer, { kind: "image" }> }) {
           blending={blending(layer.blend)}
         />
       ) : (
-        <meshBasicMaterial color={cssColor("--color-placeholder")} wireframe />
+        <meshBasicMaterial
+          color={String(token("semantic.color.viewport.checker-b"))}
+          wireframe
+        />
       )}
     </mesh>
   );
@@ -140,25 +145,58 @@ function FlatPlane({
   } = layer;
   const key = JSON.stringify(appearance);
   const [fontVersion, setFontVersion] = useState(0);
-  const fontFamily = layer.kind === "text" ? layer.fontFamily : "";
+  const fontFamily =
+    layer.kind === "text"
+      ? layer.fontFamily
+      : layer.kind === "marks"
+        ? (layer.fontFamily ?? "JetBrains Mono")
+        : "";
   const fontWeight = layer.kind === "text" ? layer.fontWeight : 400;
-  const text = layer.kind === "text" ? layer.text : "";
+  const text =
+    layer.kind === "text"
+      ? layer.text
+      : layer.kind === "marks"
+        ? layer.label
+        : "";
   useEffect(() => {
-    if (!fontFamily.includes("Noto")) return;
+    if (!fontFamily) return;
     let live = true;
     const runtime = sceneBridge.current,
       id = `${layer.id}:font`;
     runtime?.pending.add(id);
+    runtime?.errors.delete(id);
+    const timer = setTimeout(() => {
+      if (live && runtime?.pending.has(id)) {
+        runtime.pending.delete(id);
+        console.warn(
+          "[STRATA] Font loading is slow; using fallback",
+          fontFamily,
+        );
+      }
+    }, 2500);
     document.fonts
-      .load(`${fontWeight} 24px "${fontFamily}"`, text)
+      .load(fontLoadQuery(fontFamily, fontWeight), text)
+      .then(() => document.fonts.ready)
       .then(() => {
         if (live) setFontVersion((v) => v + 1);
       })
-      .catch(() => runtime?.errors.set(id, "同梱フォントを読み込めません"))
-      .finally(() => runtime?.pending.delete(id));
+      .catch((error) => {
+        if (live)
+          console.warn(
+            "[STRATA] Font unavailable; using fallback",
+            fontFamily,
+            error,
+          );
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        runtime?.pending.delete(id);
+      });
     return () => {
       live = false;
+      clearTimeout(timer);
       runtime?.pending.delete(id);
+      runtime?.errors.delete(id);
     };
   }, [fontFamily, fontWeight, text, layer.id]);
   const texture = useMemo(
@@ -230,11 +268,13 @@ function Solid({
       layer.kind === "object3d" ? layer.width : layer.fontSize,
       layer.kind === "object3d" ? layer.height : layer.extrusion,
       layer.kind === "object3d" ? layer.depth : layer.bevel,
+      layer.kind === "object3d" ? layer.innerDiameter : layer.capHeight,
       layer.kind === "type3d" ? layer.slices : 0,
       layer.kind === "type3d" ? layer.sliceGap : 0,
       layer.kind === "type3d" ? layer.sliceOffset : 0,
       layer.kind === "type3d" ? layer.slicePattern : "",
       layer.kind === "type3d" ? layer.maxWidth : 0,
+      layer.kind === "type3d" ? JSON.stringify(layer.sliceOffsets) : "",
     ],
   );
   useEffect(() => () => geometries.forEach((g) => g.dispose()), [geometries]);
@@ -282,14 +322,16 @@ function Solid({
               specularIntensity={1}
               transparent
               depthWrite={false}
-              side={THREE.DoubleSide}
-              envMapIntensity={1.2}
+              side={THREE.FrontSide}
+              envMapIntensity={m.envIntensity ?? 1.2}
               userData={{ strataTransmission: true }}
             />
           ) : (
             <meshPhysicalMaterial
               color={m.color}
-              roughness={m.roughness}
+              roughness={
+                m.preset === "clay" ? 0.6 + (m.grain ?? 0.3) * 0.4 : m.roughness
+              }
               metalness={m.metalness}
               transmission={m.transmission}
               ior={m.ior}
@@ -300,7 +342,7 @@ function Solid({
               transparent
               blending={blending(layer.blend)}
               side={THREE.DoubleSide}
-              envMapIntensity={1.6}
+              envMapIntensity={m.envIntensity ?? 1.2}
             />
           )}
         </mesh>
@@ -330,12 +372,14 @@ export function LayerView({
       name={layer.id}
       visible={layer.visible}
       onPointerOver={(e) => {
+        if (layer.locked) return;
         e.stopPropagation();
         useEditor
           .getState()
           .hover(layer.id, "viewport", [e.clientX, e.clientY]);
       }}
       onPointerMove={(e) => {
+        if (layer.locked) return;
         e.stopPropagation();
         useEditor
           .getState()
@@ -345,12 +389,23 @@ export function LayerView({
       onPointerDown={(e) => {
         if (useEditor.getState().exporting || sceneBridge.current?.dragging)
           return;
+        if (layer.locked) return;
         e.stopPropagation();
         useEditor.getState().select(layer.locked ? null : layer.id);
       }}
     >
       {layer.kind === "object3d" || layer.kind === "type3d" ? (
-        <Solid layer={layer} index={index} />
+        <Solid
+          layer={
+            layer.kind === "type3d"
+              ? {
+                  ...layer,
+                  maxWidth: layer.maxWidth ?? project.canvas.width * 0.8,
+                }
+              : layer
+          }
+          index={index}
+        />
       ) : layer.kind === "image" ? (
         <ImagePlane layer={layer} />
       ) : (

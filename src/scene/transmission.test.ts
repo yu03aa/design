@@ -36,6 +36,9 @@ it.each([false, true])(
       setScissor: vi.fn(),
       setScissorTest: vi.fn(),
       clear: vi.fn(),
+      readRenderTargetPixels: vi.fn((_t, _x, _y, _w, _h, pixels: Uint8Array) =>
+        pixels.fill(255),
+      ),
       render: vi.fn(() => {
         expect(glass.visible).toBe(false);
         expect(otherGlass.visible).toBe(false);

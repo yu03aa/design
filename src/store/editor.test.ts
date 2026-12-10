@@ -30,7 +30,12 @@ it("groups a drag into one undo step and restores redo", () => {
 it("protects locked layers and supports duplicate/reorder/remove", () => {
   const s = useEditor.getState();
   s.select(s.project.layers[0].id);
-  expect(useEditor.getState().selectedId).toBeNull();
+  expect(useEditor.getState().selectedId).toBe(s.project.layers[0].id);
+  const background = structuredClone(s.project.layers[0]);
+  s.updateLayer(background.id, (l) => {
+    l.name = "Changed";
+  });
+  expect(useEditor.getState().project.layers[0]).toEqual(background);
   const id = s.add("shape")!;
   s.updateLayer(id, (l) => {
     l.name = "Test";

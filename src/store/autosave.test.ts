@@ -29,7 +29,7 @@ it("debounces project saves and reports storage quota failures without losing th
     useEditor.getState().edit((p) => {
       p.name = `Edit ${i}`;
     });
-  vi.advanceTimersByTime(699);
+  vi.advanceTimersByTime(799);
   expect(setItem).not.toHaveBeenCalled();
   vi.advanceTimersByTime(1);
   expect(setItem).toHaveBeenCalledTimes(1);
@@ -40,7 +40,7 @@ it("debounces project saves and reports storage quota failures without losing th
   useEditor.getState().edit((p) => {
     p.name = "Still here";
   });
-  vi.advanceTimersByTime(700);
+  vi.advanceTimersByTime(800);
   expect(useEditor.getState().storageMessage).toContain("JSON");
   expect(useEditor.getState().project.name).toBe("Still here");
   stop();

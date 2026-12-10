@@ -1,3 +1,8 @@
+import * as THREE from "three";
+import { sceneBridge } from "../scene/bridge";
+import { Icon } from "./Icon";
+import { Segmented } from "./fields";
+import { viewportNumber } from "../styles/tokens";
 import { Canvas } from "@react-three/fiber";
 import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { Scene } from "../scene/Scene";
@@ -15,11 +20,11 @@ class SceneBoundary extends Component<
   render() {
     return this.state.error ? (
       <div className="scene-error" role="alert">
-        シーンを表示できません。
+        Could not display the scene.
         <br />
         {this.state.error}
         <br />
-        再読み込みしてください。
+        Reload to try again.
       </div>
     ) : (
       this.props.children
@@ -48,7 +53,9 @@ export function ViewControl() {
           aria-label="Depth"
           type="range"
           min={0}
-          max={200}
+          max={viewportNumber("depth.max")}
+          disabled={view.mode === "2d"}
+          title={view.mode === "2d" ? "Disabled in 2D view" : "Layer spacing"}
           step={1}
           value={view.depth}
           onPointerDown={() => {
@@ -77,26 +84,24 @@ export function ViewControl() {
         />
         <output>{view.depth} px</output>
       </label>
-      <div className="segmented" data-view={view.mode}>
-        {(["2d", "explode", "orbit"] as const).map((mode, i) => (
-          <button
-            key={mode}
-            className={view.mode === mode ? "active" : ""}
-            title={`${mode} (${i + 1})`}
-            onClick={() =>
-              useEditor.getState().edit((p) => {
-                p.view.mode = mode;
-              })
-            }
-          >
-            {mode === "2d"
-              ? "2D View"
-              : mode === "explode"
-                ? "Explode"
-                : "Orbit"}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="View"
+        value={view.mode}
+        options={(["2d", "explode", "orbit"] as const).map((mode) => ({
+          value: mode,
+          label: (
+            <>
+              <Icon name={`view-${mode}`} />
+              {mode === "2d" ? "2D" : mode === "explode" ? "Explode" : "Orbit"}
+            </>
+          ),
+        }))}
+        onChange={(mode) =>
+          useEditor.getState().edit((p) => {
+            p.view.mode = mode as typeof p.view.mode;
+          })
+        }
+      />
     </div>
   );
 }
@@ -104,11 +109,16 @@ export function Viewport() {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 600 }),
     [error, setError] = useState(""),
-    [drop, setDrop] = useState(false);
+    [drop, setDrop] = useState(false),
+    [added, setAdded] = useState("");
+  const loadingImage = useEditor((s) => s.loadingImage);
   const canvas = useEditor((s) => s.project.canvas),
     mode = useEditor((s) => s.transformMode),
     snap = useEditor((s) => s.snap),
     view = useEditor((s) => s.project.view.mode),
+    grid = useEditor((s) => s.grid),
+    zoom = useEditor((s) => s.zoom),
+    empty = useEditor((s) => s.project.layers.length === 1),
     depth = useEditor((s) => s.project.view.depth),
     depthPreview = useEditor((s) => s.depthPreview),
     hovered = useEditor((s) =>
@@ -136,7 +146,7 @@ export function Viewport() {
         cursor:
           hovered && hoverSource === "viewport"
             ? hovered.locked
-              ? "not-allowed"
+              ? "default"
               : "pointer"
             : "default",
       }}
@@ -154,6 +164,8 @@ export function Viewport() {
         for (const f of [...e.dataTransfer.files])
           try {
             await addImage(f);
+            setAdded(`Added ${f.name}`);
+            setTimeout(() => setAdded(""), 4000);
             setError("");
           } catch (err) {
             setError(String(err));
@@ -170,7 +182,7 @@ export function Viewport() {
           }}
           fallback={
             <div className="scene-error">
-              WebGLを利用できません。Chromeで開いてください。
+              WebGL is required. Open this project in Chrome.
             </div>
           }
         >
@@ -188,13 +200,47 @@ export function Viewport() {
           height: finder.height,
         }}
       >
-        <span className="finder-label">EXPORT FRAME / {canvas.aspect}</span>
-        <span className="finder-dimensions">
-          {canvas.width} × {canvas.height} px
+        <span className="finder-label">
+          {canvas.width} × {canvas.height}
         </span>
+        <span className="finder-dimensions">{canvas.aspect}</span>
         <span className={`depth-feedback ${depthPreview ? "visible" : ""}`}>
           {depth} px
         </span>
+        <svg
+          className="finder-ticks"
+          width={finder.width + 32}
+          height={finder.height + 32}
+          style={{ left: -16, top: -16 }}
+          aria-hidden="true"
+        >
+          {Array.from(
+            { length: Math.floor(canvas.width / 100) + 1 },
+            (_, i) => (
+              <path
+                key={`x${i}`}
+                d={`M${16 + ((i * 100) / canvas.width) * finder.width} ${10 - (i % 5 ? 4 : 8)}v${i % 5 ? 4 : 8}`}
+              />
+            ),
+          )}
+          {Array.from(
+            { length: Math.floor(canvas.height / 100) + 1 },
+            (_, i) => (
+              <path
+                key={`y${i}`}
+                d={`M${10 - (i % 5 ? 4 : 8)} ${16 + ((i * 100) / canvas.height) * finder.height}h${i % 5 ? 4 : 8}`}
+              />
+            ),
+          )}
+        </svg>
+        {empty && (
+          <span className="canvas-empty">
+            <Icon name="plus" />
+            Add a layer to begin
+          </span>
+        )}
+        <i className="finder-registration registration-right" />
+        <i className="finder-registration registration-bottom" />
         <i className="finder-corner top-left" />
         <i className="finder-corner bottom-right" />
         <i className="finder-corner top-right" />
@@ -204,11 +250,12 @@ export function Viewport() {
         {(["translate", "rotate", "scale"] as const).map((m, i) => (
           <button
             key={m}
-            title={m}
+            title={`${m} (${["W", "E", "R"][i]})`}
+            aria-label={m}
             className={mode === m ? "active" : ""}
             onClick={() => useEditor.getState().setMode(m)}
           >
-            {["↔", "↻", "⤢"][i]} <kbd>{["W", "E", "R"][i]}</kbd>
+            <Icon name={["move", "rotate", "scale"][i]} />
           </button>
         ))}
         <button
@@ -216,10 +263,48 @@ export function Viewport() {
           onClick={() => useEditor.getState().toggleSnap()}
           title="10px / 15° snap"
         >
-          ⌗ Snap
+          <Icon name="snap" />
+        </button>
+        <button
+          aria-label="Toggle grid"
+          title="Grid (⇧G)"
+          className={grid ? "active" : ""}
+          onClick={() => useEditor.setState({ grid: !grid })}
+        >
+          <Icon name="grid" />
         </button>
       </div>
+      <button
+        className="viewport-help"
+        aria-label="Keyboard shortcuts"
+        onClick={() =>
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }))
+        }
+      >
+        <Icon name="help" />
+      </button>
       <ViewControl />
+      <label className="zoom-chip">
+        <select
+          aria-label="Zoom"
+          value={zoom ?? "fit"}
+          onChange={(e) =>
+            useEditor.setState({
+              zoom: e.target.value === "fit" ? null : Number(e.target.value),
+            })
+          }
+        >
+          <option value="fit">
+            {Math.round((finder.height / canvas.height) * 100)}% · Fit
+          </option>
+          {[12.5, 25, 50, 100, 200, 400].map((n) => (
+            <option key={n} value={n}>
+              {n}%
+            </option>
+          ))}
+        </select>
+      </label>
+      <AxisTriad />
       {hovered && hoverSource === "viewport" && (
         <span
           className="hover-tag"
@@ -230,11 +315,73 @@ export function Viewport() {
         </span>
       )}
       {drop && <div className="drop-indicator">Drop image to add layer</div>}
+      {loadingImage && (
+        <div className="loading-chip" role="status">
+          Loading image…
+        </div>
+      )}
+      {added && (
+        <div className="toast" role="status">
+          {added}
+        </div>
+      )}
       {error && (
         <button className="toast" onClick={() => setError("")}>
           {error} ×
         </button>
       )}
     </main>
+  );
+}
+
+function AxisTriad() {
+  const ref = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      const camera = sceneBridge.current?.camera;
+      if (camera && ref.current) {
+        const q = camera.quaternion.clone().invert();
+        [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1],
+        ].forEach((a, i) => {
+          const v = new THREE.Vector3(...a).applyQuaternion(q),
+            line = ref.current!.querySelectorAll("line")[i],
+            text = ref.current!.querySelectorAll("text")[i];
+          line.setAttribute("x2", String(44 + v.x * 20));
+          line.setAttribute("y2", String(44 - v.y * 20));
+          text.setAttribute(
+            "x",
+            String(44 + v.x * 30 + (i === 2 && Math.abs(v.z) > 0.99 ? 12 : 0)),
+          );
+          text.setAttribute(
+            "y",
+            String(44 - v.y * 30 + (i === 2 && Math.abs(v.z) > 0.99 ? 14 : 3)),
+          );
+        });
+      }
+      frame = requestAnimationFrame(update);
+    };
+    update();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <svg
+      ref={ref}
+      className="axis-triad"
+      width="88"
+      height="88"
+      aria-label="Camera axes"
+    >
+      {["X", "Y", "Z"].map((a) => (
+        <g key={a} className={`axis-${a.toLowerCase()}`}>
+          <line x1="44" y1="44" x2="44" y2="44" />
+          <text>{a}</text>
+        </g>
+      ))}
+      <circle cx="44" cy="44" r="2.5" />
+    </svg>
   );
 }

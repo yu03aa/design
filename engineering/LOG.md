@@ -139,3 +139,80 @@ P0/P1は以下を実装した。いずれも見た目と操作感の最終判定
 - productionの全JSを調べ、`__strata` が含まれないことを確認。
 - dist内のfaviconとフォントOFLを確認。起動済みサーバーのfaviconもHTTP 200。
 - 所有範囲外（design / brief / AGENTS.md / orchestration）の変更なし。
+
+## T005 — Part A（2026-12-10）
+
+- A1: FontFaceSetへ渡す先頭familyをスタックから抽出・一重引用。フォント失敗はconsole警告＋フォールバック描画としreadyを塞がない。load時にpending/errorsを清掃、effect終了時にも清掃。
+- A2: 共有FBOをHalfFloat+MSAAから広く対応するRGBA8・非MSAAへ変更し、描画後に明示的にdetachしてからサンプリング。drei材質の識別を内部_transmissionでも補強、FrontSideで背面の重複合成を回避。プレビューと書き出しの共通経路を維持。実GPUでの黒化の原因は未確定、修正の目視合格は統括検証待ち。
+- DEV API: `window.__strata.debugTransmission(true/false)` で画面右上にバッファの縮小表示。`getState().transmission` にsamples/max/mean/empty。1秒ごとに画素検査し、2回連続で黒/空ならconsole.warn。黒を作品として使う場合は誤警告の可能性あり。
+- A3: ドリーバック距離を下限にしていたため過剰縮小していた。投影外接矩形からの距離を直接使い、短辺10%ずつのインセット（占有約80%）へ変更。回転のモーション包絡も振幅に応じて算出。
+- A4: 旧JSONのmaxWidth未指定文字にもcanvas幅80%の上限を適用。GLASSの全前面積が9帯のスライス後も保存されることを回帰テストで確認。旧スクリーンショットの字欠けは枠のクロップを含むため実機で再確認する。
+- 検証: build / typecheck / test成功（11ファイル・217件）。qa-browser.mjsの構文チェック成功。実GPUの見た目は未検証。
+
+T005-A DONE
+
+### T005 — Part B / C
+
+- **Plate**: `design/tokens/tokens.css` をmainから直接importし、暫定 `src/styles/tokens.css` を廃止。DTCG JSONのエイリアス解決を追加し、枠・カメラ・グリッド・ギズモ色を正本から参照。アイコンは正本SVGへの`use`。Inter / JetBrains Mono（400/500/600、作品Inter900）、日本語Noto Sans JPを同梱、OFLをpublic/licensesへ配置。
+- **レイアウトと操作**: TopBar48、Layers272、Inspector304、中央Timeline168。最小1280×800。Timeline40〜320のドラッグ/折りたたみ。NumberFieldのポインタロック・Shift/Altスクラブ、入力確定/取消/クランプ/不正値。Segmented矢印操作、Cycles Stepper長押し。レイヤー48/サムネイル32、選択・ロック・非表示・ドラッグ・リネーム・複数選択状態と追加サブメニュー。
+- **Inspector / Timeline**: Transform/Depth/Appearance、材質5タイルと共通値の保持、プリセット別パラメータ。MotionのAmp単位/既定/範囲、整数Cycles1〜8、Phase、Axis無効化、同期プレビュー。SceneのCamera/Explode/Loop。TimelineはCamera・Depth・モーションレイヤー前面順、24pxルーラー/レーン、フレームスナップ、ループ端とPhaseのドラッグ。
+- **枠とビュー**: 中央64%/72%の枠、16pxコーナー・100/500px目盛り・寸法/アスペクト・登録十字・同色60%減光。JSONによる60/300pxグリッド、フェード/LOD/軸色。14°/24°・−38°/+14°と600ms cubic-bezierを同時補間。Zoomチップ、カメラ追従トライアド、Depthの2D無効化、ロックのクリック通過。
+- **状態と書き出し**: 初回テンプレート選択・Blank・JSONドロップ、英語UI、空状態・ロック帯・画像読込。Export880×648、GIF/PNG/WebM、800幅/128色/FS/2×の既定、Duration連動、16〜256色、Bayer/FS/None、PNG3×/先頭/透過。直近フレームと実Worker段階、設定ロック、560px進捗・残り時間・Cancel/Retry/Download。ダイアログ前の再生状態を復元。PNG/GIF共通のカメラ/透過RTを維持。
+- **テンプレート**: §10の12/12/9レイヤー、1080×1350 / 1920×1080 / 1080×1440、コピー・位置・配色・Depth・ループ/カメラ/材質を適用。GLASS作例はv1のSTR / ATA・7帯と指定オフセットへ更新。Hazeは指定の5本のsilk曲線。リング内径500、Type cap高240をモデルへ追加。フォント実測で2Dテキストの欠けを防ぐ。
+- **README**: ルートに製品概要・機能・npm手順・部署/運用リンク・ディレクトリを追加。
+- **QAランナー**: T005出力先、favicon URLのInvalid URL修正、初回PickerをEscで閉じる処理、Plate寸法、各比率のGIF高さ、透過バッファ画像/数値を追加。通常コマンドは従来どおり。実GPUを使う場合は先頭に`STRATA_GPU=1`を追加（未指定は従来のSwiftShader）。
+
+### ACCEPTANCE P0（35件）
+
+「満たした」はコード・自動検証上の状態であり、実GPUのデザインレビュー合格を意味しない。目視・実操作の最終判定は統括に依頼する。全P0合格としては報告しない。
+
+| AC | 状態 | 根拠・残る確認 |
+|---|---|---|
+| 001 | 満たした | 正本CSS直接import、暫定CSS廃止 |
+| 016 | 満たした | 48 / 272 / 304 / 168の固定レイアウト |
+| 017 | 満たした | 基準864×684、QAに実測assert追加 |
+| 022 | 未達（実機判定待ち） | 1280×800のCSS配置済み、実画面の欠けを未確認 |
+| 028 | 未達（実GPU判定待ち） | 共通crop/投影テスト成功、枠内画像との実比較が未実行 |
+| 029 | 満たした | 64%/72%の中央fit、比率テスト |
+| 033 | 満たした | rgba(10,10,10,.60)の枠外scrim |
+| 034 | 満たした | 全補助layer1/DOM、export cameraはlayer0、除外テスト |
+| 046 | 満たした | 同時600ms・指定bezier、継続補間の純関数テスト |
+| 048 | 満たした | 正本JSONの14°/24°、−38°/+14° |
+| 050 | 満たした | Depth0〜240、2D disabled、Z式テスト |
+| 062 | 満たした | ラベルスクラブ・pointer lock・Shift/Alt（実操作は要確認） |
+| 075 | 満たした | 48/32と全指定行状態のCSS/操作（実画面レビュー待ち） |
+| 086 | 満たした | 6種類、Shape5 / Marks7 / Object7のサブメニュー |
+| 090 | 満たした | Transform / Depth / Appearance、Orderと実効Z |
+| 092 | 満たした | 5タイル48/8、プリセット値・範囲、Color/Rough保持 |
+| 093 | 満たした | Preset/Amp/Cycles/Phase/Axis/波形、整数Stepper、Axis無効化 |
+| 097 | 満たした | 時刻・F・LOOP・4FPS・Camera、skip/play |
+| 098 | 満たした | 24pxルーラー/レーン、Camera→Depth→前面順、8%ループ域 |
+| 103 | 満たした | 初回Picker、再訪は保存復元、Escで初期作例 |
+| 106 | 満たした | inset8/破線2/6%色、80%中央画像とAdded通知 |
+| 108 | 満たした | 880×648、56/40/480/72、384/496、3タブ |
+| 109 | 満たした | 指定GIF全設定・既定、FS/Bayer/NoneをWorkerで独立デコード検証 |
+| 110 | 満たした | 設定ロック・直近フレーム・段階/残り時間・Cancel・disabled Download |
+| 116 | 満たした | round(duration×fps)、i/N、GIF独立デコード・非重複位相 |
+| 122 | 満たした | 全P0キー、?の表示/再押下、入力中抑止 |
+| 128 | 満たした | 全モーションの0/1完全一致、整数Cycles |
+| 133 | 満たした | 3テンプレートの選択/読込 |
+| 134 | 満たした | v1(a)モデル12層、寸法/配色/コピー/モーション、schema roundtrip |
+| 135 | 満たした | v1(b)モデル12層、16:9、線の背後と指定カメラ/ループ |
+| 136 | 満たした | v1(c)モデル9層、STR/ATA7帯・オフセット・Haze |
+| 141 | 未達（仕様衝突） | A3の80% fitを優先したため、1.22倍の枠外bleedは適用せず |
+| 142 | 未達（実GPU判定待ち） | FBO修正/診断実装済み。黒化解消・屈折・反転を未目視 |
+| 146 | 満たした | width×ceil(ratio height)、GIFデコードテスト、QA比率assert |
+| 147 | 未達（実GPU判定待ち） | 投影一致テスト成功。各ビューの実画像比較が未実行 |
+
+- 集計: 実装・自動検証上30件、未達/判定待ち5件（022/028/141/142/147）。P1/P2の残件はQUESTIONSに列記。
+- 統括の重点確認: 最初にCalibrationの2Dで`debugTransmission(true)`と透過像を確認。次に球/トーラス/プリズム・STR/ATAの欠け/断面、Explode75〜85%、1280/1440での重なり、NumberFieldのポインタロック、3ビューのPNG/GIF一致、GIF継ぎ目と処理時間。旧自動保存は保持するため、v1確認はテンプレートを再選択する。
+
+### T005 最終検証（2026-12-10 04:43 JST）
+
+- `npm run build`: 成功（Vite 2.10 s）。Zodの既存PURE注釈警告、約1.56MBのJS chunkサイズ警告あり。実行時FPS・GIF所要時間は未測定。
+- `npm run typecheck`: 成功。
+- `npm test`: 11ファイル / 224件すべて成功。フォント先頭family、GLASSの全前面積保存、全帯の切断面、3比率の80%投影包絡、v1テンプレートの構成・JSON roundtrip、600ms同時補間、全周期の0/1一致、GIF全ディザ×両パレットの独立デコードを含む。
+- `node --check engineering/qa-browser.mjs` / `git diff --check`: 成功。
+- 正本とアプリCSSを照合し、未定義CSS変数なし。静的Iconの未定義symbolなし。production JSに`__strata`なし。
+- `design/` / `brief/` / `AGENTS.md` / `orchestration/` の変更なし。commit / merge / push / 常駐サーバー起動なし。
+- 実ブラウザーのGPU描画・PNG/GIFの実画像照合は実行していない。上記P0の未達/判定待ち5件とQUESTIONSのP1/P2残件を統括へ引き継ぐ。

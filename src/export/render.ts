@@ -1,3 +1,4 @@
+import { copy } from "../ui/copy";
 import * as THREE from "three";
 import { sceneBridge, type SceneRuntime } from "../scene/bridge";
 import { useEditor } from "../store/editor";
@@ -14,8 +15,7 @@ import {
 const yieldUI = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 function checkAbort(signal: AbortSignal) {
-  if (signal.aborted)
-    throw new DOMException("キャンセルしました", "AbortError");
+  if (signal.aborted) throw new DOMException(copy.canceled, "AbortError");
 }
 export function downloadBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob),
@@ -41,14 +41,15 @@ class Capture {
   sourceCtx: CanvasRenderingContext2D;
   pixels: Uint8Array<ArrayBuffer>;
   image: ImageData;
+  transparent = false;
   constructor(width: number, supersample: boolean) {
     const r = sceneBridge.current;
-    if (!r) throw new Error("シーンの準備ができていません");
+    if (!r) throw new Error(copy.notReady);
     if (r.dragging || useEditor.getState().exporting)
-      throw new Error("編集操作の完了後に再試行してください");
+      throw new Error(copy.editing);
     this.runtime = r;
     this.width = width;
-    this.height = Math.round(
+    this.height = Math.ceil(
       (width * useEditor.getState().project.canvas.height) /
         useEditor.getState().project.canvas.width,
     );
@@ -59,9 +60,7 @@ class Capture {
       Math.max(this.width, this.height) * this.factor >
       r.gl.capabilities.maxTextureSize
     )
-      throw new Error(
-        "GPUの最大画像サイズを超えています。サイズを下げてください",
-      );
+      throw new Error(copy.gpuLimit);
     this.source = document.createElement("canvas");
     this.source.width = this.width * this.factor;
     this.source.height = this.height * this.factor;
@@ -91,8 +90,7 @@ class Capture {
     const deadline = performance.now() + 15000;
     while (this.runtime.pending.size) {
       checkAbort(signal);
-      if (performance.now() > deadline)
-        throw new Error("画像の読み込みがタイムアウトしました");
+      if (performance.now() > deadline) throw new Error(copy.imageTimeout);
       await yieldUI();
     }
     if (this.runtime.errors.size)
@@ -107,6 +105,12 @@ class Capture {
     const { gl, scene, camera } = this.runtime;
     useClock.getState().drive(phase);
     this.runtime.update(phase);
+    if (this.transparent) {
+      const bg = this.runtime.objects.get(
+        useEditor.getState().project.layers[0].id,
+      );
+      if (bg) bg.visible = false;
+    }
     const cropped = cropCamera(camera, this.cropSize, this.cropFinder);
     const previousTarget = gl.getRenderTarget();
     const previousViewport = gl.getViewport(new THREE.Vector4());
@@ -151,6 +155,12 @@ export async function exportGif(
   options: GifOptions,
   signal: AbortSignal,
   progress: (value: number) => void,
+  onFrame?: (
+    canvas: HTMLCanvasElement,
+    index: number,
+    count: number,
+    stage: string,
+  ) => void,
 ): Promise<Blob> {
   const capture = new Capture(options.width, options.supersample);
   let worker: Worker | undefined;
@@ -158,6 +168,7 @@ export async function exportGif(
     await capture.ready(signal);
     checkAbort(signal);
     const phases = framePhases(options.duration, options.fps);
+    let frameIndex = 0;
     let samples: Uint8Array<ArrayBuffer> | undefined;
     if (options.palette === "global") {
       const count = Math.min(10, phases.length),
@@ -190,10 +201,14 @@ export async function exportGif(
         };
         const abort = () => {
           cleanup();
-          reject(new DOMException("キャンセルしました", "AbortError"));
+          reject(new DOMException(copy.canceled, "AbortError"));
         };
         signal.addEventListener("abort", abort, { once: true });
         w.onmessage = (e: MessageEvent<WorkerResponse>) => {
+          if (e.data.type === "stage") {
+            onFrame?.(capture.canvas, frameIndex, phases.length, e.data.stage);
+            return;
+          }
           cleanup();
           e.data.type === "error"
             ? reject(new Error(e.data.message))
@@ -213,19 +228,22 @@ export async function exportGif(
         fps: options.fps,
         colors: options.colors,
         dither: options.dither,
+        ditherMode: options.ditherMode,
         samples,
       },
       samples ? [samples.buffer] : [],
     );
     for (let i = 0; i < phases.length; i++) {
       checkAbort(signal);
+      frameIndex = i + 1;
       const pixels = capture.render(phases[i]);
+      onFrame?.(capture.canvas, frameIndex, phases.length, "Render");
       await send({ type: "frame", pixels, index: i }, [pixels.buffer]);
       progress(0.1 + (0.89 * (i + 1)) / phases.length);
       await yieldUI();
     }
     const result = await send({ type: "finish" });
-    if (result.type !== "done") throw new Error("GIFエンコードに失敗しました");
+    if (result.type !== "done") throw new Error(copy.gifFailed);
     progress(1);
     return new Blob([new Uint8Array(result.bytes)], { type: "image/gif" });
   } finally {
@@ -236,6 +254,8 @@ export async function exportGif(
 export async function exportPng(
   scale: number,
   signal: AbortSignal,
+  transparent = false,
+  first = false,
 ): Promise<Blob> {
   const capture = new Capture(
     useEditor.getState().project.canvas.width * scale,
@@ -244,11 +264,27 @@ export async function exportPng(
   try {
     await capture.ready(signal);
     checkAbort(signal);
-    capture.render(capture.oldPhase);
+    const background = capture.runtime.scene.background;
+    const bg = capture.runtime.objects.get(
+      useEditor.getState().project.layers[0].id,
+    );
+    const alpha = capture.runtime.gl.getClearAlpha();
+    try {
+      if (transparent) {
+        capture.runtime.scene.background = null;
+        capture.runtime.gl.setClearAlpha(0);
+      }
+      // update applies visibility; hide the background only after pose evaluation.
+      capture.transparent = transparent;
+      capture.render(first ? 0 : capture.oldPhase);
+    } finally {
+      capture.runtime.scene.background = background;
+      capture.runtime.gl.setClearAlpha(alpha);
+      if (bg) bg.visible = true;
+    }
     return await new Promise<Blob>((resolve, reject) =>
       capture.canvas.toBlob(
-        (blob) =>
-          blob ? resolve(blob) : reject(new Error("PNG変換に失敗しました")),
+        (blob) => (blob ? resolve(blob) : reject(new Error(copy.pngFailed))),
         "image/png",
       ),
     );
@@ -261,8 +297,7 @@ export async function exportWebm(
   signal: AbortSignal,
   progress: (v: number) => void,
 ): Promise<Blob> {
-  if (!window.MediaRecorder)
-    throw new Error("このブラウザーはWebM録画に対応していません");
+  if (!window.MediaRecorder) throw new Error(copy.webmUnsupported);
   const capture = new Capture(options.width, options.supersample);
   let recorder: MediaRecorder | undefined, stream: MediaStream | undefined;
   try {
@@ -274,7 +309,7 @@ export async function exportWebm(
       "video/webm;codecs=vp8",
       "video/webm",
     ].find((t) => MediaRecorder.isTypeSupported(t));
-    if (!type) throw new Error("WebMコーデックを利用できません");
+    if (!type) throw new Error(copy.webmCodec);
     recorder = new MediaRecorder(stream, {
       mimeType: type,
       videoBitsPerSecond: 8_000_000,
@@ -284,7 +319,7 @@ export async function exportWebm(
       recorder!.ondataavailable = (e) => {
         if (e.data.size) chunks.push(e.data);
       };
-      recorder!.onerror = () => reject(new Error("録画に失敗しました"));
+      recorder!.onerror = () => reject(new Error(copy.recordingFailed));
       recorder!.onstop = () =>
         resolve(new Blob(chunks, { type: "video/webm" }));
     });

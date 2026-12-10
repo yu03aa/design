@@ -46,3 +46,47 @@ export function monochromeBackdrop(): string {
   cached = canvas.toDataURL("image/png");
   return cached;
 }
+
+let silk = "";
+export function silkBackdrop(): string {
+  if (silk || typeof document === "undefined") return silk;
+  const c = document.createElement("canvas");
+  c.width = 1080;
+  c.height = 1440;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, 1080, 1440);
+  const bands = [
+    [380, 150, 0.1, 0.42, 120],
+    [560, 190, 0.5, 0.3, 150],
+    [760, 140, 0.8, 0.46, 110],
+    [930, 170, 0.3, 0.26, 140],
+    [1130, 120, 0.65, 0.32, 100],
+  ];
+  bands.forEach(([base, amp, phase, opacity, width], i) => {
+    ctx.save();
+    ctx.filter = `blur(${i % 2 ? 60 : 34}px)`;
+    ctx.globalAlpha = opacity * 0.8;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let x = -150; x < 1230; x += 4) {
+      const y =
+        base +
+        amp * Math.sin(Math.PI * 2 * ((1.35 * x) / 1080 + phase)) +
+        0.4 * amp * Math.sin(Math.PI * 2 * ((3.1 * x) / 1080 + 2 * phase));
+      if (x === -150) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  });
+  const v = ctx.createRadialGradient(594, 720, 0, 594, 720, 1080 * 0.75);
+  v.addColorStop(0, "rgba(0,0,0,0)");
+  v.addColorStop(0.55, "rgba(0,0,0,0)");
+  v.addColorStop(1, "rgba(0,0,0,.85)");
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, 1080, 1440);
+  silk = c.toDataURL("image/png");
+  return silk;
+}

@@ -21,9 +21,9 @@ it("flips the WebGL bottom-up row order", () => {
     ...flipPixels(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]), 1, 2),
   ]).toEqual([5, 6, 7, 8, 1, 2, 3, 4]);
 });
-it("uses the R00 asymmetric exact-aspect finder for preview and crop", () => {
+it("uses the v1 centered exact-aspect finder for preview and crop", () => {
   const r = getFinderRect(900, 700, 0.8);
   expect(r.width / r.height).toBeCloseTo(0.8);
   expect(r.x * 2 + r.width).toBe(900);
-  expect(r.y * 2 + r.height).toBe(660);
+  expect(r.y * 2 + r.height).toBe(700);
 });
